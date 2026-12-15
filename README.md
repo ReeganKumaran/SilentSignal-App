@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/ReeganKumaran/SilentSignal-App/actions/workflows/tests.yml/badge.svg)](https://github.com/ReeganKumaran/SilentSignal-App/actions/workflows/tests.yml)
 
-SilentSignal is a bedside monitoring prototype for patients who may be unable to report discomfort. It combines signals from facial expressions, sound, movement and pulse, then asks a nurse to check the patient and explains what triggered the alert. The nurse can acknowledge the alert, document the bedside check and see whether the signals settled.
+SilentSignal is a bedside monitoring prototype for patients who may be unable to report discomfort. It combines signals from facial expressions, sound, movement and pulse, then asks a nurse to check the patient and explains what triggered the alert. The nurse can acknowledge the alert, document the bedside check and see whether the signals settled and analyzed
 
 Built for Unscripted HealthTech Buildathon 2026, Track 03 · *Health for Those Who Can't Speak Up*.
 
