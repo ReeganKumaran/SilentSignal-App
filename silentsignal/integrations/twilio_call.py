@@ -12,10 +12,10 @@ import argparse
 import base64
 import hashlib
 import hmac
+import json
 import logging
 import re
 import time
-from urllib.parse import parse_qsl, urlencode
 from xml.sax.saxutils import escape
 
 import httpx
@@ -50,19 +50,24 @@ def spoken(vars_: dict) -> str:
 
 
 def seal(path: str, params: dict) -> str:
-    """Query string with a secret code over its values. Only this server can make one, so only a link that we gave
-    to Twilio for this very call is accepted. (On trial accounts Twilio's own signature did not verify.)"""
-    q = {k: str(v) for k, v in sorted(params.items())}
-    code = hmac.new(settings.twilio_auth_token.encode(), (path + urlencode(q)).encode(), hashlib.sha256).hexdigest()[:32]
-    return urlencode({**q, "key": code})
+    """Query string that carries the values and a secret code over them. Only this server can make one, so only a link
+    that we gave to Twilio for this very call is accepted. (On trial accounts Twilio's own signature did not verify.)
+    The values are packed into letters, digits, - and _ because Twilio re-encodes links: a "+" in "grimace + restless"
+    came back as something else, and the code no longer matched."""
+    d = base64.urlsafe_b64encode(json.dumps({k: str(v) for k, v in params.items()}).encode()).decode().rstrip("=")
+    return f"d={d}&key={_code(path, d)}"
 
 
-def sealed(path: str, params: dict) -> bool:
-    q = dict(params)
-    given = q.pop("key", "")
-    if not (given and settings.twilio_auth_token):
-        return False
-    return hmac.compare_digest(dict(parse_qsl(seal(path, q), keep_blank_values=True))["key"], given)
+def _code(path: str, d: str) -> str:
+    return hmac.new(settings.twilio_auth_token.encode(), f"{path}?{d}".encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def unseal(path: str, query: dict) -> dict | None:
+    """The values in a link made by seal(), or None if this server did not make it."""
+    d, key = query.get("d", ""), query.get("key", "")
+    if not (d and key and settings.twilio_auth_token) or not hmac.compare_digest(_code(path, d).encode(), key.encode()):
+        return None
+    return json.loads(base64.urlsafe_b64decode(d + "=" * (-len(d) % 4)))
 
 
 def twiml(vars_: dict) -> str:
@@ -133,19 +138,6 @@ def wait_result(call_sid: str, timeout_s: float = 90) -> str | None:
             return "missed"
         time.sleep(2)
     return None
-
-
-def signature(url: str, params: dict, token: str) -> str:
-    """Twilio's request signature: HMAC-SHA1 over the full URL followed by the sorted form fields."""
-    data = url + "".join(k + str(params[k]) for k in sorted(params))
-    return base64.b64encode(hmac.new(token.encode(), data.encode(), hashlib.sha1).digest()).decode()
-
-
-def genuine(path_and_query: str, params: dict, given: str | None) -> bool:
-    if not (given and settings.twilio_auth_token and settings.public_base_url):
-        return False
-    want = signature(settings.public_base_url + path_and_query, params, settings.twilio_auth_token)
-    return hmac.compare_digest(want, given)
 
 
 def check() -> list[str]:

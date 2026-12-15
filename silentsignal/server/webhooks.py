@@ -49,18 +49,14 @@ def make_router(get_ward) -> APIRouter:
         return {"ok": ok, "bed": bed, "message": "Alert acknowledged. Thank you." if ok else "No active alert for this bed."}
 
     async def from_twilio(request: Request) -> tuple[dict, dict]:
-        """(values in our link, values Twilio sent). Refuses anything but a link made by this server or a request
-        carrying Twilio's signature."""
+        """(values in our link, values Twilio sent). Refuses anything but a link made by this server."""
         raw = await request.body()
         form = dict(parse_qsl(raw[:20000].decode("utf-8", "replace"), keep_blank_values=True))
         query = dict(request.query_params)
         path = request.url.path
-        ours = {k: query[k] for k in ("bed", "incident", "incident_id", "by", "callee", "reason", "key") if k in query}
-        ok = twilio_call.sealed(path, ours)
-        signed = twilio_call.genuine(f"{path}?{request.url.query}", form, request.headers.get("x-twilio-signature"))
-        log.info("Twilio request %s %s: link code %s, signature %s", request.method, path, "ok" if ok else "BAD",
-                 "ok" if signed else "not verified")
-        if not (ok or signed):
+        ours = twilio_call.unseal(path, query)
+        log.info("Twilio request %s %s: link %s", request.method, path, "ok" if ours is not None else "REFUSED")
+        if ours is None:
             raise HTTPException(401, "not a link from this server")
         return ours, {**query, **form}
 

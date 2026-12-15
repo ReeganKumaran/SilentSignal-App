@@ -1,6 +1,4 @@
 import xml.dom.minidom
-from urllib.parse import urlencode
-
 import pytest
 
 from silentsignal.config import settings
@@ -33,7 +31,7 @@ def test_call_reads_the_alert_and_offers_press_1(twilio):
     assert r["ok"] and r["service"] == "twilio" and len(twilio) == 1
     xml_text = twilio[0][1]["data"]["Twiml"]
     xml.dom.minidom.parseString(xml_text)
-    assert "Press 1" in xml_text and "incident=abc123" in xml_text and len(xml_text) < 4000
+    assert "Press 1" in xml_text and "/webhooks/twilio?d=" in xml_text and len(xml_text) < 4000
     said = twilio_call.spoken(VARS)
     assert "15 seconds" in said and "7 out of 10" in said and "auto" not in said and "+" not in said
 
@@ -42,37 +40,6 @@ def test_nothing_is_called_in_mock_mode_or_without_a_full_number(twilio, monkeyp
     assert elevenlabs.outbound_call("+91", VARS)["ok"] is False and not twilio
     monkeypatch.setattr(settings, "mock_apis", True)
     assert elevenlabs.outbound_call("+919999999999", VARS)["mock"] is True and not twilio
-
-
-def test_only_a_signed_key_press_acknowledges(client, monkeypatch):  # noqa: F811
-    import time
-
-    c, S = client
-    monkeypatch.setattr(settings, "twilio_auth_token", "tok")
-    monkeypatch.setattr(settings, "public_base_url", "https://x.example")
-    bed, t = settings.live_bed, time.time()
-    b = S.ward.beds[bed]
-    while b.sm.state != "ALERT":
-        S.ward.tick(t)
-        t += 1
-    path = "/webhooks/twilio?" + urlencode({"bed": bed, "incident": b.sm.incident_id, "by": "nurse 1"})
-
-    def press(digit, sig=None):
-        form = {"Digits": digit, "CallSid": "CA1"}
-        h = {"x-twilio-signature": sig or twilio_call.signature("https://x.example" + path, form, "tok")}
-        return c.post(path, data=form, headers=h)
-
-    assert press("1", "forged").status_code == 401 and b.sm.state == "ALERT"
-    assert "not acknowledged" in press("5").text and b.sm.state == "ALERT"
-    assert "is acknowledged" in press("1").text and b.sm.state == "ACKNOWLEDGED"
-    assert "no longer waiting" in press("1").text
-
-
-def test_signature_matches_twilios_documented_example():
-    params = {"CallSid": "CA1234567890ABCDE", "Caller": "+14158675309", "Digits": "1234", "From": "+14158675309",
-              "To": "+18005551212"}
-    assert twilio_call.signature("https://mycompany.com/myapp.php?foo=1&bar=2", params, "12345") == \
-        "RSOYDt4T1cUTdK1PDd93/VVr8B8="
 
 
 def test_trial_account_falls_back_and_never_rings_twice(twilio, monkeypatch):
@@ -93,37 +60,52 @@ def test_trial_account_falls_back_and_never_rings_twice(twilio, monkeypatch):
     assert tried == [{"Twiml", "Timeout"}, {"Url"}]
 
 
-def test_voice_message_is_only_given_to_twilio(client, monkeypatch):  # noqa: F811
-    c, _ = client
-    monkeypatch.setattr(settings, "twilio_auth_token", "tok")
-    monkeypatch.setattr(settings, "public_base_url", "https://x.example")
-    url = twilio_call.voice_url(VARS)
-    path = url.removeprefix("https://x.example")
-    assert c.post(path[:-1] + ("0" if path[-1] != "0" else "1"), data={"CallSid": "CA1"}).status_code == 401
-    assert c.post(path.replace("bed=04", "bed=05")).status_code == 401             # a changed link is refused
-    assert c.get(path + "&CallSid=CA1").status_code == 200                         # Twilio may add its own values
-    r = c.post(path, data={"CallSid": "CA1"})                                      # no usable signature: trial account
-    assert r.status_code == 200 and "Press 1" in r.text
-    r = c.post(path, data={"CallSid": "CA1"}, headers={"x-twilio-signature":
-                                                        twilio_call.signature(url, {"CallSid": "CA1"}, "tok")})
-    assert r.status_code == 200 and "brow lowered" in r.text and "Press 1" in r.text
+def reencoded(link: str) -> str:
+    """What a careless client does to a link: decode it, then encode it its own way."""
+    from urllib.parse import parse_qsl, unquote, urlsplit
+
+    u = urlsplit(link.removeprefix("https://x.example"))
+    return u.path + "?" + "&".join(f"{k}={v}" for k, v in parse_qsl(unquote(u.query)))
 
 
-def test_press_1_works_from_the_link_inside_the_call(client, monkeypatch):  # noqa: F811
+@pytest.fixture()
+def alerting(client, monkeypatch):  # noqa: F811
     import time
-    from xml.dom.minidom import parseString
 
     c, S = client
     monkeypatch.setattr(settings, "twilio_auth_token", "tok")
     monkeypatch.setattr(settings, "public_base_url", "https://x.example")
-    bed, t = settings.live_bed, time.time()
-    b = S.ward.beds[bed]
+    b, t = S.ward.beds[settings.live_bed], time.time()
     while b.sm.state != "ALERT":
         S.ward.tick(t)
         t += 1
-    voice = twilio_call.voice_url({**VARS, "incident_id": b.sm.incident_id}).removeprefix("https://x.example")
-    said = parseString(c.post(voice, data={"CallSid": "CA1"}).text)
-    action = said.getElementsByTagName("Gather")[0].getAttribute("action").removeprefix("https://x.example")
-    assert "not acknowledged" in c.post(action, data={"Digits": "3"}).text and b.sm.state == "ALERT"
-    assert "is acknowledged" in c.post(action, data={"Digits": "1"}).text and b.sm.state == "ACKNOWLEDGED"
-    assert b.sm.last_result is not None
+    return c, b
+
+
+REAL = ["Bed 04: grimace + restless for 6 s. Medium confidence. PAINAD 6/10 (moderate, auto)",
+        "Bed 04: HR 72\u219296 bpm & 100% \"restless\"; hand on abdomen\n(new)", "\u0bb5\u0bb2\u0bbf"]
+
+
+@pytest.mark.parametrize("reason", REAL)
+def test_the_whole_call_with_real_alert_text(alerting, reason):
+    from xml.dom.minidom import parseString
+
+    c, b = alerting
+    voice = twilio_call.voice_url({**VARS, "reason": reason, "incident_id": b.sm.incident_id})
+    r = c.post(reencoded(voice), data={"CallSid": "CA1"})
+    assert r.status_code == 200 and "Press 1" in r.text
+    press = reencoded(parseString(r.text).getElementsByTagName("Gather")[0].getAttribute("action"))
+    assert "not acknowledged" in c.post(press, data={"Digits": "3"}).text and b.sm.state == "ALERT"
+    assert "is acknowledged" in c.post(press, data={"Digits": "1"}).text and b.sm.state == "ACKNOWLEDGED"
+    assert "no longer waiting" in c.post(press, data={"Digits": "1"}).text
+
+
+def test_a_forged_or_changed_link_is_refused(alerting):
+    c, b = alerting
+    good = twilio_call.voice_url({**VARS, "incident_id": b.sm.incident_id}).removeprefix("https://x.example")
+    other = twilio_call.seal("/webhooks/twilio/voice", {**VARS, "bed": "05"})
+    for bad in ("/webhooks/twilio/voice", good[:-1] + ("0" if good[-1] != "0" else "1"),
+                "/webhooks/twilio/voice?" + other.split("&")[0] + "&" + good.split("&")[1],
+                good.replace("/voice?", "?"), good + "x\u00e9"):                # a voice link cannot acknowledge
+        assert c.post(bad, data={"Digits": "1"}).status_code == 401, bad
+    assert b.sm.state == "ALERT"
