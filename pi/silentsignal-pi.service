@@ -1,0 +1,16 @@
+[Unit]
+Description=SilentSignal bedside agent (pulse, OLED, buzzer)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/silentsignal-pi
+EnvironmentFile=-/home/pi/silentsignal-pi/.env
+ExecStart=/home/pi/silentsignal-pi/.venv/bin/python /home/pi/silentsignal-pi/agent.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

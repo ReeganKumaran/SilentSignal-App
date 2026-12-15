@@ -1,0 +1,43 @@
+# Sends a Telegram message to the dev team whenever anyone pushes to this repo.
+# Setup (once, by the repo owner):
+#   gh secret set TELEGRAM_BOT_TOKEN      # from @BotFather
+#   gh secret set TELEGRAM_DEV_CHAT_ID    # the team's dev group (keep it separate from the nurses' alert chat)
+# Test without pushing: gh workflow run telegram-notify.yml
+name: Telegram push notification
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Send message
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_DEV_CHAT_ID }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$CHAT_ID" ]; then
+            echo "::notice::TELEGRAM_BOT_TOKEN / TELEGRAM_DEV_CHAT_ID secrets not set; skipping."
+            exit 0
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            TEXT=$(jq -r -f .github/scripts/push_message.jq "$GITHUB_EVENT_PATH")
+          else
+            TEXT="✅ ${GITHUB_REPOSITORY}: Telegram push notifications are working (manual test by ${GITHUB_ACTOR}, ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7})"
+          fi
+          jq -n --arg chat "$CHAT_ID" --arg text "${TEXT:0:4000}" \
+            '{chat_id: $chat, text: $text, disable_web_page_preview: true}' \
+          | curl -sS -f -o /dev/null -X POST "https://api.telegram.org/bot${TOKEN}/sendMessage" \
+              -H "Content-Type: application/json" --data-binary @- \
+          && echo "sent" || { echo "::error::Telegram sendMessage failed (check the token, the chat id, and that the bot is in the chat)"; exit 1; }

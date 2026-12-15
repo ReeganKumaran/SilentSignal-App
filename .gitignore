@@ -1,0 +1,28 @@
+# secrets
+.env
+*.env.local
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# data (features only, but still keep out of git)
+data/sessions/*
+!data/sessions/.gitkeep
+data/models/*
+!data/models/.gitkeep
+data/*.db
+data/*.db-*
+data/audio/
+data/assets/
+data/share/
+data/evidence/
+
+# web
+web/node_modules/
+web/dist/
+
+# os
+.DS_Store

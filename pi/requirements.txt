@@ -1,0 +1,7 @@
+# Raspberry Pi 5 / Raspberry Pi OS Bookworm.
+# First: sudo apt install -y python3-venv python3-numpy python3-scipy python3-lgpio i2c-tools
+# The venv is created with --system-site-packages so numpy/scipy/lgpio come from apt (fast, no compiling).
+adafruit-blinka>=8.40
+adafruit-circuitpython-ads1x15>=3.0
+luma.oled>=3.13
+gpiozero>=2.0
