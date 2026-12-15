@@ -174,6 +174,12 @@ bed and missed pain against nurse-scored PAINAD.
 | [`tests/`](tests) | Unit and end-to-end tests |
 | [`docs/`](docs) | [Setup](docs/SETUP.md) · [Design rules](docs/DESIGN.md) · [Demo walkthrough and video](docs/BED04_DEMO.md) · [Phone app](docs/PHONE_CALL.md) · [Privacy](docs/PRIVACY.md) · [Metrics](docs/METRICS.md) · [Technical spec](docs/TECHNICAL_SPEC.md) |
 
+## Team
+
+|   |   |   |
+|:---:|:---:|:---:|
+| <a href="https://github.com/ReeganKumaran"><img src="https://github.com/ReeganKumaran.png?size=160" width="80" alt="Reegan Kumaran"></a><br>**Reegan Kumaran**<br>[@ReeganKumaran](https://github.com/ReeganKumaran) | <a href="https://github.com/harsshadmax"><img src="https://github.com/harsshadmax.png?size=160" width="80" alt="Harsshad PA"></a><br>**Harsshad PA**<br>[@harsshadmax](https://github.com/harsshadmax) | <a href="https://github.com/vishalsundara-hue"><img src="https://github.com/vishalsundara-hue.png?size=160" width="80" alt="Vishal"></a><br>**Vishal**<br>[@vishalsundara-hue](https://github.com/vishalsundara-hue) |
+
 Built with MediaPipe, YAMNet, FastAPI, React, Raspberry Pi, Gemini, ElevenLabs and Twilio by the SilentSignal team.
 
 hello world
