@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 760" role="img">
+<title>Technical workflow</title>
+<rect width="1120" height="760" fill="#FFFFFF"/>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8 Z" fill="#365775"/></marker><marker id="loss" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8 Z" fill="#A14E40"/></marker></defs>
+<rect x="28.0" y="115.0" width="1064.0" height="245.0" rx="12" fill="#F7FAFD" stroke="#DFE8F2" stroke-width="1"/>
+<rect x="28.0" y="382.0" width="1064.0" height="306.0" rx="12" fill="#F7FAFD" stroke="#DFE8F2" stroke-width="1"/>
+<path d="M 273.0 291.0 L 322.0 291.0" fill="none" stroke="#365775" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 549.0 291.0 H 573.5 V 265.88 H 598.0" fill="none" stroke="#365775" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 549.0 187.0 H 573.5 V 215.0 H 598.0" fill="none" stroke="#365775" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 817.0 239.0 L 853.0 239.0" fill="none" stroke="#365775" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 962.0 287.0 L 962.0 433.0" fill="none" stroke="#365775" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 853.0 483.0 L 817.0 483.0" fill="none" stroke="#365775" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 598.0 483.0 L 549.0 483.0" fill="none" stroke="#365775" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 322.0 483.0 L 273.0 483.0" fill="none" stroke="#365775" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 962.0 533.0 L 962.0 571.0" fill="none" stroke="#365775" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 892.24 533.0 V 619.4 H 817.0" fill="none" stroke="#365775" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+<rect x="36.0" y="25.0" width="1044.0" height="46.0" rx="0" fill="none" stroke="none" stroke-width="1"/>
+<text x="37.0" y="59.4" text-anchor="start" font-family="Arial,sans-serif" font-size="30" font-weight="700" fill="#102841">SilentSignal | Technical workflow</text>
+<rect x="38.0" y="72.0" width="1040.0" height="32.0" rx="0" fill="none" stroke="none" stroke-width="1"/>
+<text x="39.0" y="93.7" text-anchor="start" font-family="Arial,sans-serif" font-size="15" font-weight="400" fill="#425A73">Bed 04 · Input sources, scoring, incident handling and dashboard delivery</text>
+<rect x="45.0" y="122.0" width="990.0" height="26.0" rx="0" fill="none" stroke="none" stroke-width="1"/>
+<text x="46.0" y="139.94" text-anchor="start" font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#395B7C">FEATURE PIPELINE</text>
+<rect x="46.0" y="251.0" width="227.0" height="80.0" rx="12" fill="#F0F3F6" stroke="#A0AEBB" stroke-width="1.6"/>
+<text x="159.5" y="280.48" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#354655">Live camera and mic</text>
+<text x="159.5" y="298.8" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#354655">OpenCV webcam</text>
+<text x="159.5" y="316.16" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#354655">sounddevice microphone</text>
+<rect x="322.0" y="251.0" width="227.0" height="80.0" rx="12" fill="#EAF2FC" stroke="#7CA1CA" stroke-width="1.6"/>
+<text x="435.5" y="280.48" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#183551">Local feature extraction</text>
+<text x="435.5" y="298.8" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">MediaPipe face and pose</text>
+<text x="435.5" y="316.16" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">YAMNet audio classification</text>
+<rect x="322.0" y="150.0" width="227.0" height="74.0" rx="12" fill="#EAF6F0" stroke="#74AA91" stroke-width="1.6"/>
+<text x="435.5" y="176.48" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#21503E">Bed 04 replay</text>
+<text x="435.5" y="194.79999999999998" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#21503E">Synthetic feature JSONL</text>
+<text x="435.5" y="212.15999999999997" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#21503E">SIMULATE=1 · MOCK_APIS=1</text>
+<rect x="598.0" y="191.0" width="219.0" height="96.0" rx="12" fill="#EAF2FC" stroke="#7CA1CA" stroke-width="1.6"/>
+<text x="707.5" y="219.8" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#183551">Feature frame</text>
+<text x="707.5" y="238.12" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">One frame per bed per second</text>
+<text x="707.5" y="255.48000000000002" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">Face · sound · motion · pulse</text>
+<text x="707.5" y="272.84000000000003" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">Current sensor availability</text>
+<rect x="853.0" y="191.0" width="218.0" height="96.0" rx="12" fill="#EAF2FC" stroke="#7CA1CA" stroke-width="1.6"/>
+<text x="962.0" y="219.8" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#183551">Fusion scorer</text>
+<text x="962.0" y="238.12" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">5 s and 15 s windows + baseline</text>
+<text x="962.0" y="255.48000000000002" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">Demo LogReg threshold 0.50</text>
+<text x="962.0" y="272.84000000000003" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">Rule fallback threshold 0.45</text>
+<rect x="45.0" y="391.0" width="1000.0" height="28.0" rx="0" fill="none" stroke="none" stroke-width="1"/>
+<text x="46.0" y="409.94" text-anchor="start" font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#395B7C">INCIDENT AND CAREGIVER WORKFLOW</text>
+<rect x="853.0" y="433.0" width="218.0" height="100.0" rx="12" fill="#FDEBE7" stroke="#D88274" stroke-width="1.6"/>
+<text x="962.0" y="463.8" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#742C24">Alert state machine</text>
+<text x="962.0" y="482.12" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#742C24">FastAPI Ward · 15 s sustained</text>
+<text x="962.0" y="499.48" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#742C24">or 5 s for strong cues</text>
+<text x="962.0" y="516.84" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#742C24">Creates an incident ID</text>
+<rect x="598.0" y="433.0" width="219.0" height="100.0" rx="12" fill="#EAF2FC" stroke="#7CA1CA" stroke-width="1.6"/>
+<text x="707.5" y="472.48" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#183551">React dashboard</text>
+<text x="707.5" y="490.8" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">WebSocket /ws brings scores,</text>
+<text x="707.5" y="508.16" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">availability and timeline events</text>
+<rect x="322.0" y="433.0" width="227.0" height="100.0" rx="12" fill="#EAF6F0" stroke="#74AA91" stroke-width="1.6"/>
+<text x="435.5" y="472.48" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#21503E">Caregiver actions</text>
+<text x="435.5" y="490.8" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#21503E">Acknowledge the incident,</text>
+<text x="435.5" y="508.16" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#21503E">then record a bedside outcome</text>
+<rect x="46.0" y="433.0" width="227.0" height="100.0" rx="12" fill="#EAF2FC" stroke="#7CA1CA" stroke-width="1.6"/>
+<text x="159.5" y="463.8" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#183551">Incident commands</text>
+<text x="159.5" y="482.12" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">POST /api/beds/{bed}/ack</text>
+<text x="159.5" y="499.48" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">POST …/bedside-check</text>
+<text x="159.5" y="516.84" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">Rejects stale incident IDs</text>
+<rect x="46.0" y="571.0" width="227.0" height="88.0" rx="12" fill="#FFF4DC" stroke="#D3A453" stroke-width="1.6"/>
+<text x="159.5" y="595.8" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#65461B">Dropout safeguard</text>
+<text x="159.5" y="614.12" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#65461B">No score plotted during loss.</text>
+<text x="159.5" y="631.48" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#65461B">Pause recovery and reset the</text>
+<text x="159.5" y="648.84" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#65461B">60 s low-score timer.</text>
+<rect x="598.0" y="571.0" width="219.0" height="88.0" rx="12" fill="#F0F3F6" stroke="#A0AEBB" stroke-width="1.6"/>
+<text x="707.5" y="595.8" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#354655">Notification dispatcher</text>
+<text x="707.5" y="614.12" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#354655">If no acknowledgement:</text>
+<text x="707.5" y="631.48" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#354655">Nurse 1 now · Nurse 2 at 2 min</text>
+<text x="707.5" y="648.84" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#354655">Guardian at 4 min · mock mode</text>
+<rect x="853.0" y="571.0" width="218.0" height="88.0" rx="12" fill="#F1EBFA" stroke="#A58CC6" stroke-width="1.6"/>
+<text x="962.0" y="604.48" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#473062">SQLite event history</text>
+<text x="962.0" y="622.8000000000001" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#473062">Alert, acknowledgement,</text>
+<text x="962.0" y="640.1600000000001" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#473062">check and signal changes</text>
+<rect x="36.0" y="707.0" width="1048.0" height="40.0" rx="12" fill="#F6F9FD" stroke="#D7E3F0" stroke-width="1"/>
+<text x="47.0" y="723.4" text-anchor="start" font-family="Arial,sans-serif" font-size="15" font-weight="400" fill="#365575">Live Pi pulse joins the frame via POST /api/pulse. REST commands update the same Ward incident.</text>
+<text x="47.0" y="742.0" text-anchor="start" font-family="Arial,sans-serif" font-size="15" font-weight="400" fill="#365575">Raw video and audio are processed locally.</text>
+</svg>

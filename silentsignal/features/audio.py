@@ -80,6 +80,8 @@ class AudioAnalyzer:
         self._ema = {g: EMA(tau) for g in GROUPS}
         self._db = EMA(tau)
         self._last_t: float | None = None
+        self._names = load_class_map()
+        self.heard: tuple[str, float] | None = None  # strongest sound class right now, for the live mic meter only
 
     def close(self) -> None:
         self._clf.close()
@@ -95,14 +97,21 @@ class AudioAnalyzer:
 
     def process(self, x: np.ndarray, t: float) -> dict:
         if loudness_db(x[-WINDOW:]) <= DIGITAL_SILENCE_DB:
-            self._last_t = None  # mic blocked: report "not present", never "calm"
+            self.lost()  # mic blocked: report "not present", never "calm"
             return {"present": False, "blocked": True}
         scores = self.classify(x[-WINDOW:])
+        top = int(scores.argmax())
+        self.heard = (self._names[top], round(float(scores[top]), 2))
         for g, v in group_scores(scores, self.groups).items():
             self._ema[g].update(v, t)
         self._db.update(loudness_db(x[-WINDOW:]), t)
         self._last_t = t
         return self.snapshot(t)
+
+    def lost(self) -> None:
+        """No usable sound any more: the next snapshot says "not present" at once."""
+        self._last_t = None
+        self.heard = None
 
     def snapshot(self, t: float) -> dict:
         if self._last_t is None or t - self._last_t > 3.0:

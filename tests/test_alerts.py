@@ -28,6 +28,59 @@ def types(events):
     return [e["type"] for e in events]
 
 
+def test_bedside_check_and_dropout_keep_one_incident(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+
+    from prepare_bed04_demo import main as prepare
+    from silentsignal.server.app import S, create_app
+
+    monkeypatch.setattr(settings, "simulate", True)
+    monkeypatch.setattr(settings, "mock_apis", True)
+    monkeypatch.setattr(settings, "live_bed", "04")
+    monkeypatch.setattr(settings, "db_path", tmp_path / "ward.db")
+    monkeypatch.setattr(settings, "alert_sustain_s", 15)       # the defaults, whatever this laptop's .env says
+    monkeypatch.setattr(settings, "strong_pain_sustain_s", 5)
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    prepare()
+    monkeypatch.setenv("SIM_SESSION", str(tmp_path / "demo" / "bed04.jsonl"))
+    monkeypatch.delenv("SYNTHETIC_MODEL_PATH", raising=False)
+    with TestClient(create_app(start_loop=False, speak=False)) as client:
+        t = 1000
+        while not S.ward.beds["04"].sm.buzzer and t < 1055:
+            S.ward.tick(t)
+            t += 1
+        current = client.get("/api/beds/04").json()
+        assert current["state"]["state"] == "ALERT"
+        incident = current["state"]["incident_id"]
+        ack_path = "/api/beds/04/ack"
+        check_path = "/api/beds/04/bedside-check"
+        check = {"incident_id": incident, "outcome": "concern_observed"}
+        assert client.post(check_path, json=check).status_code == 409
+        assert client.post(ack_path, json={"incident_id": "old-incident"}).status_code == 409
+        monkeypatch.setattr("silentsignal.server.ward.time.time", lambda: t)
+        assert client.post(ack_path, json={"incident_id": incident}).status_code == 200
+        assert client.post(check_path, json=check).status_code == 200
+        assert client.post(check_path, json=check).status_code == 200
+        assert client.post(check_path, json={**check, "outcome": "no_concern_observed"}).status_code == 409
+        for second in range(t, 1125):
+            S.ward.tick(second)
+        current = client.get("/api/beds/04").json()
+        assert current["level"] == "no_signal"
+        assert current["state"]["bedside_check"]["outcome"] == check["outcome"]
+        assert S.ward.history[-1]["score"] is None
+        events = client.get("/api/events?bed=04").json()["events"]
+        incident_events = [event["type"] for event in events if event.get("incident_id") == incident]
+        ordered = ["alert", "acknowledged", "bedside_check", "signal_lost"]
+        assert all(incident_events.count(kind) == 1 for kind in ordered)
+        assert sorted(ordered, key=incident_events.index) == ordered
+        assert "recovered" not in incident_events
+        for second in range(1125, 1192):
+            S.ward.tick(second)
+        events = client.get("/api/events?bed=04").json()["events"]
+        assert any(event["type"] == "recovered" and event["t"] >= 1185 for event in events)
+        S.ward.dispatcher.flush()
+
+
 def test_calm_session_never_alerts():
     frames = session([("calm", 600, 0), ("talking", 120, 0), ("calm", 120, 0)], seed=11)
     _, events, states = replay(frames)
@@ -70,7 +123,7 @@ def test_ack_stops_chain_then_recovery_logs_eased():
     assert "acknowledged" in ty and "recovery_start" in ty and "recovered" in ty
     assert [e["target"] for e in events if e["type"] == "escalate"] == ["nurse_1"]  # chain stopped
     rec = next(e for e in events if e["type"] == "recovered")
-    assert rec["message"].startswith("pain eased after")
+    assert rec["message"] == "Signals returned to baseline"
     ack = next(e for e in events if e["type"] == "acknowledged")
     assert ack["channel"] == "phone" and ack["response_s"] == pytest.approx(30, abs=1)
     assert m.state == sm.NORMAL

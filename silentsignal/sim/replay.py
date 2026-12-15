@@ -18,10 +18,10 @@ class ReplaySource:
 
     def frame(self, t: float) -> dict:
         if self.i >= len(self.frames):
-            if not self.loop:
-                f = dict(self.frames[-1])
-                return {**f, "bed": self.bed, "t": t}
-            self.i = 0
+            if self.loop:
+                self.i = 0
+            else:
+                self.i = len(self.frames) - 1
         f = dict(self.frames[self.i])
         self.i += 1
         f.pop("label", None)

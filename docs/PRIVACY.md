@@ -18,12 +18,12 @@ leaves the camera/microphone loop on the laptop.
 ## Network exposure
 
 Through the webhook tunnel (cloudflared / ngrok), the server only answers `/webhooks/...`; every
-other path returns 403, so the dashboard, API and evidence clips are never public.
+other path returns 403 and the live WebSocket refuses the connection, so the dashboard, API and
+evidence clips are never public. The webhook paths require `WEBHOOK_SECRET`.
 
-The dashboard and API listen on `SERVER_HOST` (default `0.0.0.0`, so the Pi can reach the
-laptop): anyone on the same Wi-Fi can open the dashboard. Use a private network or hotspot, or set
-`SERVER_HOST=127.0.0.1` when no Pi is attached. Only the two webhook paths are meant to be used
-through the public tunnel, and they require `WEBHOOK_SECRET`.
+The server listens on `SERVER_HOST` (default `127.0.0.1`: this laptop only). A Raspberry Pi can only
+send its readings when you set `SERVER_HOST=0.0.0.0`, and then anyone on the same Wi-Fi can open the
+dashboard: use a private network or hotspot. Before any pilot with sensitive data, add
 
 ## Partners
 
@@ -33,6 +33,8 @@ through the public tunnel, and they require `WEBHOOK_SECRET`.
 * **ElevenLabs** receives the alert sentence and bed number as call variables, the phone number
   to ring, and text to turn into speech (alert lines and guardian updates). No patient audio is
   sent: it only speaks.
+* **Twilio** (direct calls) receives the phone number to ring, the alert sentence with the bed number, and the
+  key the nurse presses. No patient audio is sent.
 * **Telegram** receives the alert sentence, acknowledgement and recovery messages, and the
   guardian's voice note (the generated speech, not patient audio).
 * **Adaption** (optional, offline): only the feature table (numbers + labels), and only if the

@@ -20,6 +20,7 @@ class Mic:
         self._stream = None
         self.device = device
         self.last_t = 0.0
+        self.name = ""  # which microphone is in use, e.g. "MacBook Pro Microphone"
 
     def _cb(self, indata, frames, time_info, status):  # sounddevice thread
         x = indata[:, 0]
@@ -36,7 +37,27 @@ class Mic:
         self._stream = sd.InputStream(samplerate=SAMPLE_RATE, channels=1, dtype="float32",
                                       blocksize=1600, callback=self._cb, device=self.device)
         self._stream.start()
+        self.last_t = time.time()
+        try:
+            self.name = str(sd.query_devices(self._stream.device)["name"])
+        except Exception:
+            self.name = ""
         return self
+
+    def restart(self) -> None:
+        """Open the microphone again after it went away (device unplugged, iPhone out of range)."""
+        import sounddevice as sd
+
+        try:
+            self.stop()
+        except Exception as e:
+            log.debug("closing the lost microphone: %s", e)
+        self._stream = None
+        with self._lock:
+            self._filled = 0  # never analyse sound from before the gap
+        sd._terminate()       # PortAudio only re-reads the device list when it is initialised again
+        sd._initialize()
+        self.start()
 
     def window(self, n: int) -> np.ndarray | None:
         with self._lock:

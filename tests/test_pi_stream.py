@@ -108,3 +108,54 @@ def test_pulse_endpoint_broadcasts_waveform_but_never_stores_it(tmp_path, monkey
         with c.websocket_connect("/ws") as ws:
             hello = ws.receive_json()
             assert len(hello["pi_wave"]["pts"]) == 25
+
+
+def test_adc_is_read_directly_when_no_library_is_installed(tmp_path, monkeypatch):
+    import fcntl
+
+    import pulse
+
+    calls = []
+
+    class Bus:
+        def write(self, b):
+            calls.append(bytes(b))
+
+        def read(self, n):
+            assert calls[-1] == b"\x00" and n == 2        # pointing at the conversion register
+            return (13200).to_bytes(2, "big")              # 1.65 V at +/-4.096 V
+
+    monkeypatch.setattr(fcntl, "ioctl", lambda f, req, addr: calls.append((req, addr)))
+    monkeypatch.setattr("builtins.open", lambda *a, **k: Bus())
+    monkeypatch.setitem(sys.modules, "board", None)        # import board -> ImportError
+    s = pulse.Ads1115Sampler()
+    assert calls[:2] == [(0x0703, 0x48), bytes([0x01, 0xC2, 0xA3])]
+    block, _ = s.read_block(0.02)
+    assert len(block) == 5 and abs(block.mean() - 1.65) < 1e-6
+
+
+def test_finger_movement_is_never_shown_as_a_heart_rate():
+    from pulse import PulseProcessor
+    from agent import FakeSampler
+
+    good = 0
+    for seed in range(12):                                     # bumps at random moments, like a moving finger
+        rng, proc = np.random.default_rng(seed), PulseProcessor()
+        n = 250 * 40
+        x = 1.65 + 0.004 * rng.normal(size=n)
+        for at in rng.uniform(0, 40, 45):
+            x += rng.uniform(-0.5, 0.5) * np.exp(-((np.arange(n) / 250 - at) ** 2) / (2 * rng.uniform(0.04, 0.2) ** 2))
+        for i in range(0, n, 50):
+            proc.push(x[i:i + 50], (i + 50) / 250)
+            m = proc.metrics((i + 50) / 250)
+            assert m["bpm"] is None or m["quality"] == "good"
+            good += m["quality"] == "good"
+    assert good <= 0.03 * 12 * 200, good                       # rare short flukes only
+    for bpm in (50, 76, 130):                                  # a real pulse still reads "good"
+        s, proc = FakeSampler(bpm=bpm), PulseProcessor()
+        s.read_block = _no_sleep(s)
+        for i in range(100):
+            block, _ = s.read_block(0.2)
+            proc.push(block, (i + 1) * 0.2)
+        m = proc.metrics(20.0)
+        assert m["quality"] == "good" and abs(m["bpm"] - bpm) < 5, (bpm, m)

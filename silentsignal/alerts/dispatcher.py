@@ -23,7 +23,11 @@ LEVEL_WORDS = {"strong_pain": "strong pain", "discomfort": "discomfort", "watch"
 
 
 class Dispatcher:
-    def __init__(self, on_action: Callable[[str, dict], None] | None = None, speak: bool = True):
+    def __init__(self, on_action: Callable[[str, dict], None] | None = None, speak: bool = True,
+                 is_alert_active: Callable[[str, str], bool] | None = None,
+                 on_call: Callable[[str, str, str, str], None] | None = None):
+        self.on_call = on_call  # (bed, incident, person, "answered" | "missed") for real phone calls
+        self.is_alert_active = is_alert_active
         self.gemini = GeminiWriter()
         self.on_action = on_action or (lambda bed, a: None)
         self.speak = speak
@@ -98,24 +102,40 @@ class Dispatcher:
             path = elevenlabs.tts(spoken, "en")
             elevenlabs.play(path, fallback_text=spoken)
             self._emit(bed, service="elevenlabs", action="spoken_alert", ok=True, audio=bool(path))
-        r = telegram.send_alert(f"🔴 SilentSignal alert\n{text}\n{ev.get('headline', '')}", bed)
+        r = telegram.send_alert(f"🔴 SilentSignal alert\n{text}\n{ev.get('headline', '')}", bed, ev.get("incident_id"))
         self._emit(bed, service="telegram", action="alert_message", ok=r.get("ok", r.get("mock", False)),
                    mock=r.get("mock", False))
 
     def _on_escalate(self, ev: dict) -> None:
         bed, target = ev["bed"], ev["target"]
+        incident_id = ev.get("incident_id")
+        if self.is_alert_active is not None and not self.is_alert_active(bed, incident_id):
+            return
         reason = self.nurse_text.get(bed) or ", ".join(ev.get("reasons", [])[:3])
         dur = ev.get("duration_s") or int(time.time() - ev["t"]) or settings.alert_sustain_s
         vars_ = {"bed": bed, "reason": reason, "level": LEVEL_WORDS.get(ev.get("level"), ev.get("level") or ""),
                  "duration": f"{int(dur)} seconds", "confidence": ev.get("confidence") or "",
-                 "callee": target.replace("_", " ")}
+                 "callee": target.replace("_", " "), "incident_id": incident_id or ""}
         r = elevenlabs.outbound_call(contact_for(target), vars_)
-        self._emit(bed, service="elevenlabs", action=f"call_{target}", ok=r.get("ok", r.get("mock", False)),
-                   mock=r.get("mock", False), conversation_id=r.get("conversation_id"),
+        self._emit(bed, service=r.get("service", "elevenlabs"), action=f"call_{target}", ok=r.get("ok", r.get("mock", False)),
+                   mock=r.get("mock", False), conversation_id=r.get("conversation_id"), incident_id=incident_id,
                    message=r.get("message") or r.get("why"))
+        if self.on_call is not None and not r.get("mock"):
+            if r.get("service") == "twilio" and r.get("ok") and r.get("call_sid"):
+                threading.Thread(target=self._follow_call, args=(bed, incident_id, target, r["call_sid"]),
+                                 name="follow-call", daemon=True).start()
+            elif not r.get("ok"):
+                self.on_call(bed, incident_id, target, "missed")  # the call could not even be placed
         if target == "guardian":
             self.guardian_contacted[bed] = True
             self._guardian_note(ev)
+
+    def _follow_call(self, bed: str, incident_id: str, target: str, call_sid: str) -> None:
+        from silentsignal.integrations import twilio_call
+
+        result = twilio_call.wait_result(call_sid)
+        if result:
+            self.on_call(bed, incident_id, target, result)
 
     def _guardian_note(self, ev: dict) -> None:
         bed, lang = ev["bed"], settings.guardian_language

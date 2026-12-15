@@ -5,7 +5,7 @@ PI_DIR ?= /home/$(PI_USER)/silentsignal-pi
 LAPTOP_IP ?= $(shell ipconfig getifaddr en0 2>/dev/null || hostname -I 2>/dev/null | cut -d' ' -f1)
 LAPTOP_URL ?= http://$(LAPTOP_IP):8000
 
-.PHONY: setup assets run sim train test web web-build pi-deploy pi-url pi-logs pi-fake share share-draft tg-login tg-chats tg-logout rppg-check
+.PHONY: demo-bed04 setup assets run sim train test web web-build pi-deploy pi-url pi-logs pi-fake share share-draft tg-login tg-chats tg-logout rppg-check
 
 ASSETS := data/assets
 MP := https://storage.googleapis.com/mediapipe-models
@@ -35,6 +35,15 @@ run: web/dist/index.html
 
 sim: web/dist/index.html
 	SIMULATE=1 MOCK_APIS=1 $(PY) -m silentsignal.server.app
+
+# the fixed judging replay: alert, voices, bedside check, sensor dropout (fresh database each run)
+PORT ?= 8000
+demo-bed04: web/dist/index.html
+	$(PY) -m prepare_bed04_demo
+	test -f data/models/synthetic-demo.joblib || $(PY) -m train_synthetic_demo
+	SIMULATE=1 MOCK_APIS=1 LIVE_BED=04 SERVER_HOST=127.0.0.1 SERVER_PORT=$(PORT) ALERT_SUSTAIN_S=15 STRONG_PAIN_SUSTAIN_S=5 \
+	  SIM_SESSION=data/demo/bed04.jsonl SIM_SESSION_LOOP=0 SYNTHETIC_MODEL_PATH=data/models/synthetic-demo.joblib \
+	  SILENTSIGNAL_DB_PATH=data/demo/replay-$$(date +%s).db $(PY) -m silentsignal.server.app
 
 train:
 	$(PY) -m training.build_dataset

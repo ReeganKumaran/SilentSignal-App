@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { post } from "../useWard.js";
+import Sheet from "./Sheet.jsx";
 
 /** After acknowledging: what did the nurse do, and was it pain? (one tap each, all optional) */
 export function CareSheet({ bed, care, onClose }) {
@@ -17,38 +18,32 @@ export function CareSheet({ bed, care, onClose }) {
     }
   };
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="panel-head">
-          <span className="label">BED {bed} · ACKNOWLEDGED · WHAT DID YOU DO?</span>
-          <button className="btn btn-small" onClick={onClose}>LATER</button>
-        </div>
-        <div className="chips">
-          {Object.entries(care?.actions || {}).map(([k, label]) => (
-            <button key={k} className={`chip-btn ${actions.includes(k) ? "on" : ""}`} onClick={() => toggle(k)}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="label sheet-q">WAS IT PAIN?</div>
-        <div className="chips">
-          <button className={`chip-btn ${verdict === "pain" ? "on" : ""}`} onClick={() => setVerdict("pain")}>
-            Yes, discomfort / pain
+    <Sheet title={`Bed ${bed} acknowledged. What did you do?`} closeLabel="Later" onClose={onClose}>
+      <div className="chips">
+        {Object.entries(care?.actions || {}).map(([k, label]) => (
+          <button key={k} className={`chip-btn ${actions.includes(k) ? "on" : ""}`} onClick={() => toggle(k)}>
+            {label}
           </button>
-          <button className={`chip-btn warn ${verdict === "false_alarm" ? "on" : ""}`}
-                  onClick={() => setVerdict("false_alarm")}>
-            False alarm
-          </button>
-        </div>
-        <p className="sheet-note mono">
-          False alarm makes this bed slightly less sensitive. Every answer is saved as training data
-          (feature numbers only, live mode).
-        </p>
-        <button className="btn btn-save" disabled={busy || (!actions.length && !verdict)} onClick={save}>
-          SAVE CARE NOTE
+        ))}
+      </div>
+      <h3 className="sheet-q">Was it pain?</h3>
+      <div className="chips">
+        <button className={`chip-btn ${verdict === "pain" ? "on" : ""}`} onClick={() => setVerdict("pain")}>
+          Yes, discomfort / pain
+        </button>
+        <button className={`chip-btn warn ${verdict === "false_alarm" ? "on" : ""}`}
+                onClick={() => setVerdict("false_alarm")}>
+          False alarm
         </button>
       </div>
-    </div>
+      <p className="note">
+        False alarm makes this bed slightly less sensitive. Every answer is saved as training data
+        (feature numbers only, live mode).
+      </p>
+      <button className="btn btn-strong btn-save" disabled={busy || (!actions.length && !verdict)} onClick={save}>
+        Save care note
+      </button>
+    </Sheet>
   );
 }
 
@@ -57,28 +52,28 @@ export function CareCard({ bed, care }) {
   if (!care) return null;
   const st = care.stats || [];
   return (
-    <div className="care">
-      <span className="label">WHAT HAS HELPED BED {bed}</span>
+    <section className="panel care">
+      <div className="panel-head"><h2>What has helped bed {bed}</h2></div>
       {st.length === 0 ? (
-        <div className="muted mono care-empty">No care notes yet. After acknowledging, record what you did.</div>
+        <p className="care-empty">No care notes yet. After acknowledging, record what you did.</p>
       ) : (
         <ul className="care-list">
           {st.map((d) => (
             <li key={d.action}>
-              <span className="care-label">{d.label}{d.medication && <em className="mono"> history only</em>}</span>
+              <span className="care-label">{d.label}{d.medication && <em>history only</em>}</span>
               <span className="care-bar"><i style={{ width: `${(100 * d.eased) / d.used}%` }} /></span>
-              <span className="mono care-num">
+              <span className="care-num">
                 eased {d.eased}/{d.used}{d.median_min != null ? ` · ~${Math.round(d.median_min)} min` : ""}
               </span>
             </li>
           ))}
         </ul>
       )}
-      <div className="mono care-foot">
+      <p className="note">
         {care.false_alarms} false alarm{care.false_alarms === 1 ? "" : "s"}
         {care.threshold_offset > 0 ? ` · sensitivity −${care.threshold_offset.toFixed(2)}` : ""} · from this
         ward's notes, not advice
-      </div>
-    </div>
+      </p>
+    </section>
   );
 }

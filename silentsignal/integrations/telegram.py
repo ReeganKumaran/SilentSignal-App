@@ -26,11 +26,13 @@ def _url(method: str) -> str:
     return f"https://api.telegram.org/bot{settings.telegram_bot_token}/{method}"
 
 
-def send_alert(text: str, bed: str) -> dict:
+def send_alert(text: str, bed: str, incident_id: str | None = None) -> dict:
     if not _live():
         return mocks.record("telegram", "send_alert", bed=bed, text=text)
-    body = {"chat_id": settings.telegram_chat_id, "text": text,
-            "reply_markup": {"inline_keyboard": [[{"text": f"✅ Acknowledge bed {bed}", "callback_data": f"ack:{bed}"}]]}}
+    body = {"chat_id": settings.telegram_chat_id, "text": text}
+    if incident_id:
+        body["reply_markup"] = {"inline_keyboard": [[{"text": f"✅ Acknowledge bed {bed}",
+                                                       "callback_data": f"ack:{bed}:{incident_id}"}]]}
     return _post("sendMessage", json=body)
 
 
@@ -75,7 +77,7 @@ def _post(method: str, **kw) -> dict:
 class AckPoller:
     """Background long-poll for inline-button presses."""
 
-    def __init__(self, on_ack: Callable[[str, str], bool]):
+    def __init__(self, on_ack: Callable[[str, str, str], bool]):
         self.on_ack = on_ack
         self._stop = threading.Event()
         self._offset = 0
@@ -102,9 +104,9 @@ class AckPoller:
                         chat = str(((cq.get("message") or {}).get("chat") or {}).get("id", ""))
                         if chat != str(settings.telegram_chat_id):
                             continue  # only the configured care-team chat can acknowledge
-                        bed = cq["data"].split(":", 1)[1]
+                        _, bed, incident_id = (str(cq["data"]).split(":", 2) + [""])[:3]
                         who = (cq.get("from") or {}).get("first_name") or "telegram user"
-                        done = self.on_ack(bed, who)
+                        done = bool(incident_id and self.on_ack(bed, who, incident_id))
                         client.post(_url("answerCallbackQuery"), json={
                             "callback_query_id": cq["id"],
                             "text": f"Bed {bed} acknowledged" if done else f"Bed {bed}: nothing to acknowledge"})

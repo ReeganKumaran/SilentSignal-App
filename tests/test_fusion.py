@@ -181,3 +181,49 @@ def test_calibration_during_pain_rejected_and_old_baseline_kept():
     eng, res = _calibrate([("calm", 40, 0), ("strong", 85, 2)])
     assert res["ok"] is False and "not calm" in res["message"]
     assert eng.baseline.calibrated is False  # still the default; the pain baseline was not adopted
+
+
+# ---------- a pain face alerts on its own ----------
+PAIN_FACE = dict(STATES["calm"], pspi=0.50, brow=0.75, squint=0.65, nose=0.40)  # silent and still
+
+
+def _hold(p, seconds=30, offset=0.0, change=None):
+    from silentsignal.alerts.state_machine import AlertStateMachine
+
+    rng, eng, sm, events = random.Random(7), rule_engine("04", calm_baseline()), AlertStateMachine("04"), []
+    eng.threshold_offset = offset
+    for i in range(20 + seconds):
+        f = make_frame("04", 1000.0 + i, STATES["calm"] if i < 20 else p, rng)
+        if change and i >= 20:
+            change(f)
+        r = eng.step(f)
+        events += sm.step(r)
+    return eng, r, events
+
+
+def test_silent_pain_face_alerts_the_nurse_with_the_face_reason():
+    eng, r, events = _hold(PAIN_FACE)
+    assert r["agreeing"] == ["face"] and r["score"] >= eng.threshold and r["level"] == "discomfort"
+    alert = next(e for e in events if e["type"] == "alert")
+    assert alert["headline"] == "GRIMACE" and "brow lowered" in alert["reasons"][0]
+    assert any(e["type"] == "escalate" and e["target"] == "nurse_1" for e in events)
+
+
+def test_smile_squint_laugh_or_brief_frown_does_not_alert():
+    def no_alert(*a, **k):
+        assert not any(e["type"] == "alert" for e in _hold(*a, **k)[2])
+
+    no_alert(dict(PAIN_FACE, brow=0.10))                                        # smile / squint: brows not lowered
+    no_alert(PAIN_FACE, change=lambda f: f["sound"].update(laugh=0.6))          # laughing
+    no_alert(PAIN_FACE, seconds=4)                                              # a quick frown
+
+
+def test_face_rule_can_be_turned_off_and_false_alarms_make_it_stricter(monkeypatch):
+    from silentsignal.config import settings
+    from silentsignal.fusion.engine import face_alone_score
+
+    feats = {"brow_down_mean5": 5.0, "laugh_mean5": 0.0}
+    assert face_alone_score(feats, 0.75, 0.45) >= 0.45
+    assert face_alone_score(feats, 0.75, 0.55, offset=0.10) is None
+    monkeypatch.setattr(settings, "face_alert_min", 0)
+    assert face_alone_score(feats, 1.0, 0.45) is None

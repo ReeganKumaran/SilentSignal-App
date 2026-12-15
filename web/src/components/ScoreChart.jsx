@@ -1,5 +1,7 @@
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
+const INK = "#10242b", RED = "#b8201a", AMBER = "#c98500", TICK = { fontSize: 13, fill: "#44575d" };
+
 export default function ScoreChart({ history, threshold, now }) {
   const data = history.map((p) => ({
     x: Math.round(p.t - now),
@@ -9,31 +11,33 @@ export default function ScoreChart({ history, threshold, now }) {
   }));
   return (
     <div className="chart">
-      <ResponsiveContainer width="100%" height={230}>
-        <LineChart data={data} margin={{ top: 12, right: 16, bottom: 4, left: -16 }}>
-          <CartesianGrid stroke="#161614" strokeOpacity={0.07} vertical={false} />
-          <XAxis dataKey="x" type="number" domain={[-300, 0]} ticks={[-300, -240, -180, -120, -60, 0]}
-                 tickFormatter={(v) => (v === 0 ? "now" : `${v / 60}m`)} tick={{ fontSize: 11, fontFamily: "var(--mono)" }}
-                 stroke="#161614" strokeOpacity={0.3} />
-          <YAxis domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]} tick={{ fontSize: 11, fontFamily: "var(--mono)" }}
-                 stroke="#161614" strokeOpacity={0.3} />
-          <Tooltip formatter={(v) => (v == null ? "—" : Number(v).toFixed(2))} labelFormatter={(l) => `${l}s`}
-                   contentStyle={{ fontFamily: "var(--mono)", fontSize: 12, border: "1px solid #161614", borderRadius: 0 }} />
-          <ReferenceLine y={threshold} stroke="#FF4D1F" strokeDasharray="6 4"
-                         label={{ value: "ALERT THRESHOLD", position: "insideTopLeft", fill: "#FF4D1F", fontSize: 10,
-                                  fontFamily: "var(--mono)" }} />
-          <Line type="monotone" dataKey="score" name="discomfort" stroke="#161614" strokeWidth={2} dot={false}
-                isAnimationActive={false} />
-          <Line type="monotone" dataKey="early" name="early warning" stroke="#E8A317" strokeWidth={4} dot={false}
-                isAnimationActive={false} connectNulls={false} />
-          <Line type="monotone" dataKey="alert" name="alerting" stroke="#FF4D1F" strokeWidth={4} dot={false}
-                isAnimationActive={false} connectNulls={false} />
-        </LineChart>
-      </ResponsiveContainer>
-      <div className="legend mono">
-        <span><i style={{ background: "#161614" }} />discomfort score</span>
-        <span><i style={{ background: "#E8A317" }} />early warning (rising)</span>
-        <span><i style={{ background: "#FF4D1F" }} />alert active</span>
+      <div className="panel-head">
+        <h2>Discomfort score, last 5 min</h2>
+        <div className="legend">
+          <span><i style={{ background: INK }} />score</span>
+          <span><i style={{ background: AMBER }} />rising</span>
+          <span><i style={{ background: RED }} />alert active</span>
+        </div>
+      </div>
+      <div className="chart-plot">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={data} margin={{ top: 8, right: 14, bottom: 0, left: -22 }}>
+            <CartesianGrid stroke={INK} strokeOpacity={0.1} vertical={false} />
+            <XAxis dataKey="x" type="number" domain={[-300, 0]} ticks={[-300, -240, -180, -120, -60, 0]} tickLine={false} height={24}
+                   tickFormatter={(v) => (v === 0 ? "now" : `${v / 60} min`)} tick={TICK} stroke={INK} strokeOpacity={0.4} />
+            <YAxis domain={[0, 1]} ticks={[0, 0.5, 1]} tick={TICK} tickLine={false} axisLine={false} />
+            <Tooltip formatter={(v) => (v == null ? "—" : Number(v).toFixed(2))} labelFormatter={(l) => `${l} s`}
+                     contentStyle={{ fontSize: 14, border: `1px solid ${INK}`, borderRadius: 4 }} />
+            <ReferenceLine y={threshold} stroke={RED} strokeDasharray="6 4"
+                           label={{ value: `Alert threshold ${threshold.toFixed(2)}`, position: "insideBottomLeft", fill: RED, fontSize: 13 }} />
+            <Line type="monotone" dataKey="score" name="discomfort" stroke={INK} strokeWidth={2.5} dot={false}
+                  isAnimationActive={false} />
+            <Line type="monotone" dataKey="early" name="early warning" stroke={AMBER} strokeWidth={4.5} dot={false}
+                  isAnimationActive={false} connectNulls={false} />
+            <Line type="monotone" dataKey="alert" name="alerting" stroke={RED} strokeWidth={4.5} dot={false}
+                  isAnimationActive={false} connectNulls={false} />
+          </LineChart>
+        </ResponsiveContainer>
       </div>
     </div>
   );

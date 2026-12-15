@@ -48,6 +48,8 @@ make pi-url                      # after the laptop changes Wi-Fi: point the Pi 
 If `benx.local` does not resolve (some venue Wi-Fi blocks it), use the IP: on the Pi run `hostname -I`,
 then `make pi-deploy PI_HOST=<that ip>`.
 
+The laptop must listen on the network: set `SERVER_HOST=0.0.0.0` in its `.env` and restart the server.
+
 Then open the dashboard: the **BEDSIDE SENSOR · LIVE PULSE** panel draws the pulse waveform from the
 ADC as it arrives (50 samples/s, delayed ~1 s for smooth scrolling), with heart rate, HRV, signal
 quality, the ADC's real sample rate and the sensor voltage. The waveform is sent as numbers only and is

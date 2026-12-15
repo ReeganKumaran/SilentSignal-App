@@ -140,3 +140,50 @@ def test_pulse_client_timeout():
     c.update("04", {"bpm": 80, "quality": "good"}, t=100)
     assert c.snapshot("04", t=103)["present"] is True
     assert c.snapshot("04", t=106)["present"] is False
+
+
+def test_lost_microphone_is_never_analysed_as_old_sound_and_is_reopened():
+    import threading
+    import time
+
+    import numpy as np
+
+    from silentsignal.capture.live import LiveSource
+
+    class DeadMic:
+        name, restarts, ok = "iPhone Microphone", 0, False
+
+        def alive(self, t):
+            return self.ok
+
+        def window(self, n):
+            return np.full(n, 0.1, np.float32)  # old sound still sitting in the buffer
+
+        def restart(self):
+            self.restarts += 1
+            self.ok = True
+
+    class Audio:
+        heard, processed, lost_calls = None, 0, 0
+
+        def lost(self):
+            self.lost_calls += 1
+
+        def process(self, x, t):
+            assert src.mic.ok, "old sound was analysed"
+            self.processed += 1
+            self.heard = ("Speech", 0.9)
+            return {"present": True}
+
+    src = LiveSource(use_camera=False, use_mic=False)
+    src.mic, src.audio, sent = DeadMic(), Audio(), []
+    src.on_sound = sent.append
+    th = threading.Thread(target=src._audio_loop, daemon=True)
+    th.start()
+    time.sleep(0.6)
+    src._stop.set()
+    th.join(2)
+    assert sent[0]["status"] == "no audio" and sent[0]["db"] is None
+    assert src.mic.restarts == 1 and src.audio.processed >= 1 and src.status["mic"] == "on"
+    assert sent[-1]["db"] == -20.0 and sent[-1]["heard"] == "Speech"
+    assert all(not isinstance(v, (list, np.ndarray)) for m in sent for v in m.values())  # numbers and names, never audio

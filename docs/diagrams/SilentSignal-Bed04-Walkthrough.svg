@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 760" role="img">
+<title>Bed 04 walkthrough</title>
+<rect width="1120" height="760" fill="#FFFFFF"/>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8 Z" fill="#365775"/></marker><marker id="loss" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8 Z" fill="#A14E40"/></marker></defs>
+<rect x="28.0" y="120.0" width="1064.0" height="310.0" rx="12" fill="#F7FAFD" stroke="#DFE8F2" stroke-width="1"/>
+<rect x="28.0" y="460.0" width="1064.0" height="205.0" rx="12" fill="#F7FAFD" stroke="#DFE8F2" stroke-width="1"/>
+<path d="M 261.0 214.0 L 320.0 214.0" fill="none" stroke="#365775" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 530.0 214.0 L 589.0 214.0" fill="none" stroke="#365775" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 799.0 214.0 L 858.0 214.0" fill="none" stroke="#365775" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 963.0 256.0 L 963.0 319.0" fill="none" stroke="#365775" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 858.0 361.0 L 799.0 361.0" fill="none" stroke="#365775" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 589.0 361.0 L 530.0 361.0" fill="none" stroke="#365775" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 320.0 361.0 L 261.0 361.0" fill="none" stroke="#365775" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 425.0 403.0 L 425.0 540.0" fill="none" stroke="#A14E40" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#loss)"/>
+<text x="437.0" y="467.5" font-family="Arial,sans-serif" font-size="13" fill="#A14E40">Loss</text>
+<path d="M 530.0 581.0 L 589.0 581.0" fill="none" stroke="#A14E40" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#loss)"/>
+<path d="M 799.0 581.0 L 858.0 581.0" fill="none" stroke="#A14E40" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#loss)"/>
+<rect x="36.0" y="25.0" width="1044.0" height="46.0" rx="0" fill="none" stroke="none" stroke-width="1"/>
+<text x="37.0" y="59.4" text-anchor="start" font-family="Arial,sans-serif" font-size="30" font-weight="700" fill="#102841">SilentSignal | Bed 04 walkthrough</text>
+<rect x="38.0" y="72.0" width="1040.0" height="32.0" rx="0" fill="none" stroke="none" stroke-width="1"/>
+<text x="39.0" y="93.7" text-anchor="start" font-family="Arial,sans-serif" font-size="15" font-weight="400" fill="#425A73">Unscripted HealthTech Buildathon · Track 03 · Synthetic replay with mock notifications</text>
+<rect x="45.0" y="132.0" width="990.0" height="26.0" rx="0" fill="none" stroke="none" stroke-width="1"/>
+<text x="46.0" y="149.94" text-anchor="start" font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#395B7C">CHECK REQUEST AND CAREGIVER RESPONSE</text>
+<rect x="51.0" y="172.0" width="210.0" height="84.0" rx="12" fill="#EAF2FC" stroke="#7CA1CA" stroke-width="1.6"/>
+<text x="156.0" y="203.48" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#183551">Replay Bed 04</text>
+<text x="156.0" y="221.79999999999998" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">Synthetic face, sound</text>
+<text x="156.0" y="239.15999999999997" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">and movement cues</text>
+<rect x="320.0" y="172.0" width="210.0" height="84.0" rx="12" fill="#EAF2FC" stroke="#7CA1CA" stroke-width="1.6"/>
+<text x="425.0" y="203.48" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#183551">Score the cues</text>
+<text x="425.0" y="221.79999999999998" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">Compare the recent pattern</text>
+<text x="425.0" y="239.15999999999997" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">with a calm baseline</text>
+<rect x="589.0" y="172.0" width="210.0" height="84.0" rx="12" fill="#FDEBE7" stroke="#D88274" stroke-width="1.6"/>
+<text x="694.0" y="203.48" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#742C24">Request a check</text>
+<text x="694.0" y="221.79999999999998" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#742C24">Sustained cues trigger an alert</text>
+<text x="694.0" y="239.15999999999997" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#742C24">with a visible reason</text>
+<rect x="858.0" y="172.0" width="210.0" height="84.0" rx="12" fill="#FFF4DC" stroke="#D3A453" stroke-width="1.6"/>
+<text x="963.0" y="203.48" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#65461B">Notify the nurse</text>
+<text x="963.0" y="221.79999999999998" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#65461B">Dashboard alert and a</text>
+<text x="963.0" y="239.15999999999997" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#65461B">mock call attempt</text>
+<rect x="858.0" y="319.0" width="210.0" height="84.0" rx="12" fill="#EAF2FC" stroke="#7CA1CA" stroke-width="1.6"/>
+<text x="963.0" y="350.48" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#183551">Acknowledge</text>
+<text x="963.0" y="368.8" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">Demo nurse accepts the alert.</text>
+<text x="963.0" y="386.16" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">Escalation stops.</text>
+<rect x="589.0" y="319.0" width="210.0" height="84.0" rx="12" fill="#EAF2FC" stroke="#7CA1CA" stroke-width="1.6"/>
+<text x="694.0" y="350.48" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#183551">Record bedside check</text>
+<text x="694.0" y="368.8" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">Outcome: Concern observed.</text>
+<text x="694.0" y="386.16" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">Separate timeline entry.</text>
+<rect x="320.0" y="319.0" width="210.0" height="84.0" rx="12" fill="#EAF2FC" stroke="#7CA1CA" stroke-width="1.6"/>
+<text x="425.0" y="350.48" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#183551">Monitor the signals</text>
+<text x="425.0" y="368.8" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">Watch for usable signals</text>
+<text x="425.0" y="386.16" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#183551">after acknowledgement</text>
+<rect x="51.0" y="319.0" width="210.0" height="84.0" rx="12" fill="#EAF6F0" stroke="#74AA91" stroke-width="1.6"/>
+<text x="156.0" y="350.48" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#21503E">Return to baseline</text>
+<text x="156.0" y="368.8" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#21503E">60 seconds of usable readings</text>
+<text x="156.0" y="386.16" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#21503E">below the watch band</text>
+<rect x="45.0" y="478.0" width="1000.0" height="26.0" rx="0" fill="none" stroke="none" stroke-width="1"/>
+<text x="46.0" y="495.94" text-anchor="start" font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#395B7C">IF THE SENSORS DROP OUT</text>
+<rect x="320.0" y="540.0" width="210.0" height="82.0" rx="12" fill="#FDEBE7" stroke="#D88274" stroke-width="1.6"/>
+<text x="425.0" y="570.48" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#742C24">Signals unavailable</text>
+<text x="425.0" y="588.8000000000001" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#742C24">Face, sound and movement</text>
+<text x="425.0" y="606.1600000000001" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#742C24">are all missing</text>
+<rect x="589.0" y="534.0" width="210.0" height="94.0" rx="12" fill="#FFF4DC" stroke="#D3A453" stroke-width="1.6"/>
+<text x="694.0" y="570.48" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#65461B">Unable to assess</text>
+<text x="694.0" y="588.8000000000001" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#65461B">Chart shows a gap.</text>
+<text x="694.0" y="606.1600000000001" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#65461B">Bedside check stays logged.</text>
+<rect x="858.0" y="540.0" width="210.0" height="82.0" rx="12" fill="#EAF6F0" stroke="#74AA91" stroke-width="1.6"/>
+<text x="963.0" y="570.48" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#21503E">Signals restored</text>
+<text x="963.0" y="588.8000000000001" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#21503E">Restart the 60-second timer</text>
+<text x="963.0" y="606.1600000000001" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#21503E">when usable scores stay low.</text>
+<rect x="36.0" y="691.0" width="1048.0" height="46.0" rx="12" fill="#F6F9FD" stroke="#D7E3F0" stroke-width="1"/>
+<text x="47.0" y="719.7" text-anchor="start" font-family="Arial,sans-serif" font-size="15" font-weight="400" fill="#365575">Solid arrows show the demo sequence. Dashed arrows show the sensor-loss path. Acknowledgement and the bedside check are recorded separately.</text>
+</svg>

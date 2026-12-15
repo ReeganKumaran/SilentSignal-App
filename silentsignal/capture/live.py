@@ -9,6 +9,7 @@ import collections
 import logging
 import threading
 import time
+from typing import Callable
 
 from silentsignal.config import settings
 from silentsignal.features.pulse_client import PulseClient
@@ -30,6 +31,8 @@ class LiveSource:
         # evidence replay: the last ~40 s of landmark points only (no pixels), at ~6 fps, RAM only
         self.trace: collections.deque[dict] = collections.deque(maxlen=240)
         self.status: dict[str, str] = {"camera": "off", "mic": "off"}
+        self.on_mesh: Callable[[dict], None] | None = None  # called for every camera frame (face dots only)
+        self.on_sound: Callable[[dict], None] | None = None  # called 10 times a second (loudness number only)
 
     # -- lifecycle --
     def start(self) -> "LiveSource":
@@ -92,6 +95,10 @@ class LiveSource:
             self.status["camera"] = "on"
             try:
                 self.face.process(frame, t)
+                if self.on_mesh is not None:  # before pose, so the dots reach the dashboard sooner
+                    snap = self.face.snapshot(t)
+                    self.on_mesh({"t": round(t, 3), "points": self.face.preview_points(),
+                                  "pspi": snap.get("pspi"), "fps": round(self.vision_fps, 1)})
                 self.pose.process(frame, t)
                 if not self.trace or t - self.trace[-1]["t"] >= 0.16:
                     pose = self.pose.landmarks
@@ -106,18 +113,43 @@ class LiveSource:
                 n, t0 = 0, time.time()
 
     def _audio_loop(self) -> None:
-        from silentsignal.features.audio import WINDOW
+        from silentsignal.features.audio import WINDOW, loudness_db
 
+        next_classify = next_retry = 0.0
         while not self._stop.is_set():
-            time.sleep(0.5)
+            time.sleep(0.1)
+            now = time.time()
+            if not self.mic.alive(now):  # the buffer would hold old sound for ever: never analyse that
+                if self.status["mic"] != "no audio":
+                    log.warning("microphone stopped sending sound; trying to reopen it")
+                self.status["mic"] = "no audio"
+                self.audio.lost()
+                self._send_sound(None)
+                if now >= next_retry:
+                    next_retry = now + 3.0
+                    try:
+                        self.mic.restart()
+                    except Exception as e:
+                        log.warning("microphone not available yet: %s", e)
+                continue
             x = self.mic.window(WINDOW)
             if x is None:
                 continue
             try:
-                snap = self.audio.process(x, time.time())
-                self.status["mic"] = "blocked" if snap.get("blocked") else "on"
+                if now >= next_classify:
+                    next_classify = now + 0.5
+                    snap = self.audio.process(x, now)
+                    self.status["mic"] = "blocked" if snap.get("blocked") else "on"
+                self._send_sound(loudness_db(x[-1600:]))  # last 0.1 s
             except Exception:
                 log.exception("audio step failed")
+
+    def _send_sound(self, db: float | None) -> None:
+        """Live mic meter: a loudness number and the name of the strongest sound class. Never audio."""
+        if self.on_sound is not None:
+            heard = self.audio.heard
+            self.on_sound({"db": db, "status": self.status["mic"], "mic": self.mic.name,
+                           "heard": heard[0] if heard else None, "heard_p": heard[1] if heard else None})
 
     # -- output --
     def frame(self, t: float | None = None) -> dict:

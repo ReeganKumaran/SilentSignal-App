@@ -1,3 +1,5 @@
+import Icon from "./Icons.jsx";
+
 const TARGET = { nurse_1: "Nurse 1", nurse_2: "Nurse 2", guardian: "Guardian" };
 
 function time(t) {
@@ -12,9 +14,17 @@ export function describe(e) {
     case "escalate":
       return { tag: "CALL", tone: "red", text: `Calling ${TARGET[e.target] || e.target}` +
         (e.minutes_since_alert ? ` · ${e.minutes_since_alert} min after alert` : "") };
+    case "central_alarm":
+      return { tag: "ALARM", tone: "red", text: `Central station alarm: ${e.message}` };
     case "acknowledged":
       return { tag: "ACK", tone: "blue", text: `Acknowledged by ${e.by} via ${e.channel}` +
         (e.response_s != null ? ` after ${Math.round(e.response_s)} s` : "") };
+    case "bedside_check":
+      return { tag: "CHECK", tone: "blue", text: `Bedside check recorded by ${e.by} · ${e.outcome.replaceAll("_", " ")}` };
+    case "signal_lost":
+      return { tag: "NO SIGNAL", tone: "amber", text: "Unable to assess · face, sound and movement unavailable" };
+    case "signal_restored":
+      return { tag: "SIGNALS", tone: "blue", text: "Monitoring signals restored" };
     case "early_warning":
       return { tag: "EARLY", tone: "amber", text: `Early warning: ${e.message}` };
     case "watch":
@@ -22,9 +32,9 @@ export function describe(e) {
     case "normal":
       return { tag: "NORMAL", tone: "green", text: "Back to normal" };
     case "recovery_start":
-      return { tag: "RECOVERY", tone: "blue", text: "Tracking whether care worked (30 min)" };
+      return { tag: "FOLLOW-UP", tone: "blue", text: "Monitoring signal changes after acknowledgement" };
     case "recovered":
-      return { tag: "EASED", tone: "green", text: e.message };
+      return { tag: "BASELINE", tone: "green", text: e.message };
     case "still_high":
       return { tag: "STILL HIGH", tone: "red", text: e.message };
     case "recovery_window_ended":
@@ -67,17 +77,17 @@ export default function Timeline({ events, bed, allBeds, onReplay }) {
     .reverse();
   return (
     <ol className="timeline">
-      {shown.length === 0 && <li className="muted mono">No events yet.</li>}
+      {shown.length === 0 && <li className="ev-none">No events yet.</li>}
       {shown.map((e) => {
         const d = describe(e);
         return (
           <li key={`${e.id}-${e.t}`} className={`ev ev-${d.tone}`}>
-            <span className="ev-time mono">{time(e.t)}</span>
-            <span className={`ev-tag mono tag-${d.tone}`}>{allBeds ? `${e.bed} · ` : ""}{d.tag}</span>
+            <span className="ev-time">{time(e.t)}</span>
+            <span className={`ev-tag tag-${d.tone}`}>{allBeds ? `${e.bed} · ` : ""}{d.tag}</span>
             <span className="ev-text">
               {d.text}
               {e.action === "evidence_replay" && e.url && onReplay && (
-                <button className="btn btn-small btn-replay" onClick={() => onReplay(e.url)}>▶ REPLAY</button>
+                <button className="btn btn-small btn-replay" onClick={() => onReplay(e.url)}><Icon name="play" />REPLAY</button>
               )}
             </span>
           </li>

@@ -71,6 +71,14 @@ Step-by-step start / stop instructions (and fixes for common problems) are in
 Acknowledge → recovery) and five simulated ward beds. Every outbound call/message is logged
 instead of sent.
 
+### Scripted Bed 04 demo (same every time, for judging)
+
+```bash
+make demo-bed04             # alert at about 36 s, three alert voices, bedside check, sensor dropout
+```
+
+Walkthrough, video and screenshots: [docs/BED04_DEMO.md](docs/BED04_DEMO.md).
+
 ### Live mode (camera + mic + Pi)
 
 1. macOS: **System Settings → Privacy & Security → Camera** and **Microphone**: enable your
@@ -111,6 +119,21 @@ what you recorded). Restart the server to load a new model.
 Create a key in Google AI Studio → `GEMINI_API_KEY`. `GEMINI_MODEL` defaults to
 `gemini-3.5-flash-lite` (stable, low latency; `gemini-2.5-flash` is deprecated and routes there).
 
+### Phone calls directly through Twilio (no ElevenLabs needed)
+1. In `.env`: `TWILIO_ACCOUNT_SID`, `TWILIO_TRIAL_FROM` (your Twilio number), `NURSE_1_PHONE`, `NURSE_2_PHONE`
+   (`+91...`) and `MOCK_APIS=0`. Type the token with
+   `python -m silentsignal.set_key TWILIO_AUTH_TOKEN` (hidden).
+2. Start a tunnel to the dashboard's port and put its `https://` address in `PUBLIC_BASE_URL`, so Twilio can
+   fetch the message: `cloudflared tunnel --protocol http2 --url http://localhost:8000`. Only `/webhooks/` is
+   reachable through it.
+3. `python -m silentsignal.integrations.twilio_call --check --test nurse_1` places one real test call.
+
+The nurse hears the alert and presses **1** to acknowledge. A trial account only calls numbers verified with
+Twilio. Once `ELEVENLABS_AGENT_ID` and the phone number ID are set as well, the ElevenLabs agent is used instead.
+
+### Phone app (no phone network)
+Open `/call` on a phone: it rings, reads the alert and acknowledges it. See [docs/PHONE_CALL.md](docs/PHONE_CALL.md).
+
 ### ElevenLabs agent + Twilio phone call
 1. **Twilio**: buy (or use the trial) number. On a trial account every callee must be a
    **Verified Caller ID** in Twilio first (Nurse 1, Nurse 2, Guardian).
@@ -133,7 +156,7 @@ Create a key in Google AI Studio → `GEMINI_API_KEY`. `GEMINI_MODEL` defaults t
      ```
    * **Tool → Add tool → Webhook**, name `acknowledge_alert`, description "Acknowledge the
      SilentSignal alert for this bed", method **POST**, URL `<PUBLIC_BASE_URL>/webhooks/ack`,
-     body parameter `bed` (string, value from the dynamic variable `bed`), header
+     body parameters `bed` and `incident_id` (strings, values from the dynamic variables of the same name), header
      `x-silentsignal-token` = your `WEBHOOK_SECRET` (store it as a Secret).
 4. A calm voice for spoken alerts → `ELEVENLABS_VOICE_ID`. TTS uses `eleven_multilingual_v2`
    (supports en / hi / ta).
@@ -204,12 +227,18 @@ posting from a personal account can get it limited, so keep it to real updates.
 * **ALERT** when the score is above the threshold for 15 s (`ALERT_SUSTAIN_S`); `strong_pain`
   (high PSPI + groaning together) after 5 s. Alert text + spoken alert + Telegram, and **Nurse 1
   is called** immediately.
+* **A pain face is enough on its own**: a strong grimace with lowered brows reaches the threshold
+  without any sound or movement, because many patients cannot make a sound. `FACE_ALERT_MIN`
+  (default 0.7) sets how strong it must be; `0` turns the rule off. Smiling, squinting and
+  laughing don't count, and each "false alarm" tap makes the rule stricter for that bed.
 * **ESCALATED**: no acknowledgement → **Nurse 2** at 2 min, **Guardian** at 4 min (call +
   Gemini-written voice note in `GUARDIAN_LANGUAGE`).
 * **Acknowledge** from the dashboard, the Telegram button, or by saying "acknowledged" on the call.
-* **RECOVERY ("did the care work?")**: for 30 min after the ack, logs "pain eased after N min"
+* **RECOVERY ("did the care work?")**: for 30 min after the ack, logs when the signals return to baseline
   or "still high: re-alert". 5-min cooldown after an ack unless the level gets worse.
-* The Pi buzzer sounds while a nurse is being called (ALERT, ESCALATED) and stops on ack.
+* **Central alarm**: if the called nurse doesn't take the call, or nobody picks up within `CENTRAL_ALARM_S` (45 s),
+  a siren sounds on the dashboard and the Pi buzzer starts, until someone acknowledges. Browsers allow the sound
+  only after a click on the page.
 * Every transition is logged in SQLite (`data/silentsignal.db`) with its reason tags.
 
 ## Decisions we made (outside the brief)

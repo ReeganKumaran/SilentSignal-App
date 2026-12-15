@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import os
 
 log = logging.getLogger(__name__)
 
@@ -15,7 +16,8 @@ class Alarm:
         try:
             from gpiozero import Buzzer
 
-            self.buzzer = Buzzer(pin)
+            # many 3-pin buzzer modules sound when the signal is LOW: BUZZER_ACTIVE_LOW=1
+            self.buzzer = Buzzer(pin, active_high=os.getenv("BUZZER_ACTIVE_LOW", "0") != "1")
         except Exception as e:
             log.warning("buzzer unavailable (%s): alarm is console-only", e)
 

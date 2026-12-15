@@ -1,14 +1,13 @@
+import Icon from "./Icons.jsx";
+
 const STATE_TEXT = {
   NORMAL: "Monitoring",
   WATCH: "Watching",
-  ALERT: "Nurse called",
+  ALERT: "Check requested",
   ESCALATED: "Escalated",
   ACKNOWLEDGED: "Acknowledged",
   RECOVERY: "Recovery",
 };
-
-const SCALE_TONE = { "no pain signs": "green", "pain unlikely": "green", mild: "amber", moderate: "orange",
-                     severe: "red", "pain likely": "red" };
 
 export function tone(b) {
   if (["ALERT", "ESCALATED"].includes(b.state)) return "red";
@@ -18,39 +17,37 @@ export function tone(b) {
   return "green";
 }
 
-export default function WardGrid({ beds, liveBed }) {
+const ICON = { red: "alert", grey: "none", blue: "ack", amber: "watch", green: "calm" };
+
+export default function WardGrid({ beds, liveBed, simulate }) {
   return (
-    <section className="ward">
-      <div className="section-head">
-        <span className="label">WARD VIEW</span>
-        <span className="label muted">bed {liveBed} live · others simulated</span>
-      </div>
-      <div className="ward-grid">
-        {beds.map((b) => {
-          const t = tone(b);
-          return (
-            <div key={b.bed} className={`tile tile-${t} ${b.live ? "tile-live" : ""}`}>
-              <div className="tile-top">
-                <span className="tile-bed">BED {b.bed}</span>
-                {b.live ? <span className="chip chip-live">LIVE</span> : <span className="chip">SIM</span>}
-              </div>
-              <div className="tile-state">{b.level === "no_signal" ? "Signal not present" : STATE_TEXT[b.state] || b.state}</div>
-              <div className="tile-meta mono">
-                <span>{b.hr ? `HR ${Math.round(b.hr)}` : "HR —"}</span>
-                <span>SCORE {(b.score ?? 0).toFixed(2)}</span>
-              </div>
-              {b.scale && b.scale.total !== null && (
-                <div className={`tile-scale mono tone-${SCALE_TONE[b.scale.band] || "grey"}`}>
-                  {b.scale.name} {b.scale.total}/{b.scale.max} · {b.scale.band}
-                </div>
-              )}
-              {b.pulse_offline && <div className="tile-warn mono">PULSE SENSOR OFFLINE</div>}
-              {b.rising && !["ALERT", "ESCALATED"].includes(b.state) && <div className="tile-warn mono">EARLY WARNING · RISING</div>}
-              {["ALERT", "ESCALATED"].includes(b.state) && b.headline && <div className="tile-reason mono">{b.headline}</div>}
+    <section className="ward" aria-label={simulate ? `Ward, simulated. Bed ${liveBed} demo` : `Ward. Bed ${liveBed} live, others simulated`}>
+      {beds.map((b) => {
+        const t = tone(b);
+        const alerting = ["ALERT", "ESCALATED"].includes(b.state);
+        const extra = alerting && b.headline ? b.headline.toLowerCase().replace(/\bhr\b/g, "HR")
+          : b.rising ? "Early warning, rising" : b.pulse_offline ? "Pulse sensor offline" : "";
+        const band = b.level !== "no_signal" && b.scale && b.scale.total !== null ? b.scale.band : "";
+        return (
+          <div key={b.bed} className={`tile tile-${t} ${b.live ? "tile-live" : ""}`}>
+            <div className="tile-top">
+              <span className="tile-bed"><small>Bed</small> {b.bed}</span>
+              <span className="tile-hr">{b.hr ? `HR ${Math.round(b.hr)}` : "HR —"}</span>
+              <span className={b.live ? "chip chip-live" : "chip"}>{b.simulated ? (b.live ? "DEMO" : "SIM") : "LIVE"}</span>
             </div>
-          );
-        })}
-      </div>
+            <div className="tile-state"><Icon name={ICON[t]} />{b.level === "no_signal" && !alerting ? "Unable to assess" : STATE_TEXT[b.state] || b.state}</div>
+            <div className="tile-meta">
+              <span>Score {b.level === "no_signal" ? "—" : (b.score ?? 0).toFixed(2)}</span>
+              {b.scale && b.scale.total !== null && (
+                <span>{b.scale.name} {b.scale.total}/{b.scale.max}</span>
+              )}
+            </div>
+            {extra
+              ? <div className="tile-extra">{extra}{(alerting || b.rising) && b.pulse_offline ? " · pulse sensor offline" : ""}</div>
+              : <div className="tile-band">{band}</div>}
+          </div>
+        );
+      })}
     </section>
   );
 }

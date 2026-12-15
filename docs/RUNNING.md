@@ -98,7 +98,7 @@ again; it reconnects by itself.
 
 ## 4. Raspberry Pi bedside agent (optional)
 
-The Pi sends pulse once per second and shows the status on its OLED.
+The Pi sends pulse once per second and shows the status on its OLED. The demo server binds to loopback. For a separate Pi bench test with synthetic or volunteer data on an isolated LAN, bind explicitly to the laptop’s LAN interface. Keep external notifications mocked.
 
 **Installed as a service** (`make pi-deploy`): it starts on boot. On the Pi:
 

@@ -1,0 +1,84 @@
+:root {
+  --cream: #f3f1ec; --ink: #161614; --ink-2: #24231f; --muted: #a9a59a; --line: rgba(243, 241, 236, 0.22);
+  --accent: #ff4d1f; --green: #2f7d4f; --amber: #e8a317; --red: #b3261e;
+  --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  --sans: "Helvetica Neue", -apple-system, system-ui, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; background: var(--ink); }
+body { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; overscroll-behavior: none;
+       background: var(--ink); color: var(--cream); font: 17px/1.45 var(--sans); touch-action: manipulation;
+       -webkit-user-select: none; user-select: none; }
+button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer; }
+button:focus-visible, input:focus-visible + span { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+/* connection strip: always visible, unmissable when the phone cannot ring */
+.strip { flex: none; width: 100%; padding: 8px 20px; border: 0; text-align: left; font: 13px/1.4 var(--mono); color: var(--muted); }
+#link { padding-top: calc(8px + env(safe-area-inset-top)); }
+#link::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; background: var(--amber); }
+#link.live::before { background: #5fc98a; }
+#link.down { background: var(--red); color: #fff; font: 700 17px/1.35 var(--sans); padding-bottom: 14px; }
+#link.down::before { background: #fff; }
+.strip-sound { background: var(--amber); color: var(--ink); font: 700 17px/1.35 var(--sans); min-height: 52px; }
+
+.screen { display: none; flex: 1; min-height: 0; overflow-y: auto; flex-direction: column; gap: 22px;
+          padding: 20px calc(22px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(22px + env(safe-area-inset-left)); }
+body[data-screen="setup"] [data-for="setup"], body[data-screen="duty"] [data-for="duty"],
+body[data-screen="ringing"] [data-for="ringing"], body[data-screen="call"] [data-for="call"],
+body[data-screen="ended"] [data-for="ended"] { display: flex; }
+.bottom { flex: none; margin-top: auto; display: flex; flex-direction: column; gap: 14px; }
+.row { display: flex; gap: 14px; }
+.row .btn { flex: 1; }
+
+h1 { font-weight: 700; font-size: 38px; line-height: 1.08; letter-spacing: -0.025em; }
+.label { font: 14px/1.4 var(--mono); color: var(--muted); }
+.note { font-size: 15px; color: var(--muted); }
+.state { font-size: 19px; }
+.demo { text-align: center; font: 12px/1.4 var(--mono); color: var(--muted); }
+.pulse { width: 64px; height: 64px; display: block; margin-left: -4px; }
+.pulse path { fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+fieldset { border: 0; padding: 0; }
+legend { padding: 0 0 8px; font-size: 15px; color: var(--muted); }
+.choices { display: flex; border: 1px solid var(--line); }
+.choices > * { flex: 1; position: relative; border: 0; background: none; min-height: 54px; display: flex; align-items: center; justify-content: center; }
+.choices > * + * { border-left: 1px solid var(--line); }
+.choices input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; }
+.choices label span { width: 100%; min-height: 54px; display: flex; align-items: center; justify-content: center; }
+.choices input:checked + span, .choices button.on { background: var(--cream); color: var(--ink); font-weight: 700; }
+
+.btn { min-height: 56px; padding: 12px 16px; border: 1px solid var(--line); background: var(--ink-2); font-weight: 600; border-radius: 4px; }
+.btn-main { background: var(--accent); border-color: var(--accent); color: var(--ink); font-size: 21px; font-weight: 700; min-height: 68px; }
+.btn-tall { min-height: 92px; font-size: 21px; }
+.btn-ack { min-height: 112px; font-size: 28px; }
+.btn-small { min-height: 48px; font-size: 16px; align-self: flex-start; }
+.btn-quiet { background: none; border-color: transparent; color: var(--muted); min-height: 48px; font-size: 16px; padding: 8px; }
+.btn:active { filter: brightness(1.15); }
+.btn:disabled { opacity: 0.55; }
+
+.caller h1 { margin-top: 6px; }
+.caller .bed { font-size: 30px; font-weight: 600; color: var(--accent); }
+.caller .to { margin-top: 6px; color: var(--muted); }
+.rings { flex: 1; min-height: 120px; position: relative; display: grid; place-items: center; overflow: hidden; }
+.rings .pulse { width: 110px; height: 110px; margin: 0; }
+.rings i { position: absolute; width: 130px; height: 130px; border: 2px solid var(--accent); border-radius: 50%; opacity: 0; animation: ring 2.4s ease-out infinite; }
+.rings i:nth-child(2) { animation-delay: 0.5s; }
+.rings i:nth-child(3) { animation-delay: 1s; }
+@keyframes ring { 0% { transform: scale(0.8); opacity: 0.9; } 100% { transform: scale(2.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rings i { animation: none; opacity: 0.4; } .rings i:nth-child(2) { transform: scale(1.4); } .rings i:nth-child(3) { transform: scale(1.8); } }
+
+.says { border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 14px; }
+/* long alert text scrolls by itself: Acknowledge must always be on the screen */
+[data-for="call"] .says { min-height: 0; }
+.says > * { flex: none; }
+.says #text { flex: 0 1 auto; min-height: 60px; overflow-y: auto; font-size: 23px; line-height: 1.35; font-weight: 500; }
+.error { color: #ffb4a3; font-weight: 600; }
+.error:empty { display: none; }
+body[data-tone="good"][data-screen="ended"] { background: var(--green); }
+body[data-tone="bad"][data-screen="ended"] { background: var(--red); }
+body[data-screen="ended"] .label, body[data-screen="ended"] #link { color: #fff; }
+#end-text { margin-top: 14px; }
+body[data-screen="ended"] .btn-main { background: var(--cream); border-color: var(--cream); }
+@media (max-height: 620px) { .rings { min-height: 70px; } .btn-ack { min-height: 76px; } h1 { font-size: 28px; } .caller .bed { font-size: 23px; }
+  .says { gap: 8px; padding-top: 8px; } .says #text { font-size: 18px; } .choices > *, .choices label span { min-height: 46px; } .bottom { gap: 6px; } .screen { gap: 14px; padding-top: 10px; } }

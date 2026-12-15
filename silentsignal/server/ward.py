@@ -10,6 +10,7 @@ import logging
 import os
 import threading
 import time
+from pathlib import Path
 from typing import Callable
 
 from silentsignal.alerts import care
@@ -30,6 +31,12 @@ from silentsignal.storage.db import Store
 log = logging.getLogger(__name__)
 
 SIM_SCALES = {"01": "painad", "02": "flacc", "03": "cpot", "05": "painad", "06": "flacc"}
+
+
+PHONE_PEOPLE = {"nurse_1": "Nurse 1", "nurse_2": "Nurse 2", "guardian": "Guardian"}
+PHONE_STATUS = {"ringing": "{who}'s phone is ringing", "answered": "{who} answered the call",
+                "declined": "{who} declined the call; the alert stays active",
+                "missed": "{who} did not answer; the alert stays active"}
 
 
 def default_scale(bed_id: str, simulated_ward_bed: bool) -> str:
@@ -70,17 +77,22 @@ class Bed:
         self.scale = default_scale(bed_id, simulated and not live)
         self.source_tag = "sim" if simulated else "live"   # care notes / settings never mix demo and live
         self.alert_event_id: int | None = None
+        self.phone_log: set[tuple[str, str, str]] = set()  # (incident, person, status) already on the timeline
+        self.alarm: dict | None = None  # central station alarm: {"since": t, "why": ...} while it sounds
         self.result: dict | None = None
         self.lock = threading.RLock()
 
 
 class Ward:
-    def __init__(self, store: Store, broadcast: Callable[[dict], None], speak: bool = True):
+    def __init__(self, store: Store, broadcast: Callable[[dict], None], speak: bool = True,
+                 broadcast_latest: Callable[[str, dict], None] | None = None):
         self.store = store
         self.broadcast = broadcast
+        self.broadcast_latest = broadcast_latest
         self.pulse = PulseClient()
         self.pi_stream = PiStream()  # live ADC waveform from the Pi (RAM only)
-        self.dispatcher = Dispatcher(on_action=self._on_action, speak=speak)
+        self.dispatcher = Dispatcher(on_action=self._on_action, speak=speak, is_alert_active=self.is_alert_active,
+                                     on_call=lambda *a: self.record_phone(*a, service="twilio"))
         self.beds: dict[str, Bed] = {}
         self.live_id = settings.live_bed
         self.live_source = None
@@ -93,27 +105,37 @@ class Ward:
     # ---------- setup ----------
     def start(self) -> None:
         model = load_model()
+        bed_model = model
         live_bl = None
         if settings.simulate:
             sim_path = os.getenv("SIM_SESSION", "").strip()
             if sim_path:
                 from silentsignal.sim.replay import ReplaySource
 
-                src = ReplaySource(sim_path, bed=self.live_id)
+                src = ReplaySource(sim_path, bed=self.live_id, loop=os.getenv("SIM_SESSION_LOOP", "1") != "0")
                 log.info("SIMULATE: replaying %s on bed %s", sim_path, self.live_id)
             else:
                 src = ScriptedPatient(bed=self.live_id, calm_s=float(os.getenv("DEMO_CALM_S", "40")),
                                       rise_s=float(os.getenv("DEMO_RISE_S", "60")))
                 log.info("SIMULATE: scripted demo patient on bed %s", self.live_id)
             live_bl = synthetic_calm_baseline()
+            demo_model = os.getenv("SYNTHETIC_MODEL_PATH", "").strip()
+            if demo_model:
+                bed_model = load_model(Path(demo_model))
+                if bed_model.kind == "rule":
+                    raise RuntimeError(f"Could not load the requested synthetic demo model: {demo_model}")
         else:
             from silentsignal.capture.live import LiveSource
 
-            src = LiveSource(bed=self.live_id, pulse=self.pulse).start()
+            src = LiveSource(bed=self.live_id, pulse=self.pulse)
+            if self.broadcast_latest is not None:  # face dots at camera speed, not once per tick
+                src.on_mesh = lambda m: self.broadcast_latest("mesh", {"type": "mesh", "bed": self.live_id, **m})
+                src.on_sound = lambda m: self.broadcast_latest("sound", {"type": "sound", "bed": self.live_id, **m})
+            src.start()
             self.live_source = src
             stored = self.store.latest_baseline(self.live_id, source="live")
             live_bl = Baseline.from_json(stored) if stored else None
-        eng = BedEngine(self.live_id, model=model, baseline=live_bl)
+        eng = BedEngine(self.live_id, model=bed_model, baseline=live_bl)
         if live_bl is None:
             eng.start_calibration(time.time())  # calibrate on start when no stored baseline
         self.beds[self.live_id] = Bed(self.live_id, src, eng, simulated=settings.simulate, live=True)
@@ -164,9 +186,12 @@ class Ward:
                 for ev in bed.sm.step(result):
                     self._event(ev, act=bed.live)
                 self._sim_nurse(bed, t)
+                if bed.live:
+                    self._central_alarm(bed, t)
         lr = self.beds[self.live_id].result
         if lr:
-            self.history.append({"t": t, "score": lr["score"], "threshold": lr["threshold"],
+            self.history.append({"t": t, "score": lr["score"] if lr["level"] != "no_signal" else None,
+                                 "threshold": lr["threshold"],
                                  "rising": bool(lr["trend"].get("rising")), "state": self.beds[self.live_id].sm.state})
         msg = {"type": "tick", "t": t, "beds": [self.summary(b.id, t) for b in self.beds.values()],
                "live": self.detail(self.live_id, t)}
@@ -186,10 +211,10 @@ class Ward:
             h = care.hint(care.stats(self.store.care_rows(bed.id, bed.source_tag)))
             if h:
                 ev["care_hint"] = h
+        ev["simulated"] = self.beds[ev["bed"]].simulated if ev["bed"] in self.beds else False
         ev["id"] = self.store.add_event(ev)
         if bed:
             self._care_bookkeeping(bed, ev)
-        ev["simulated"] = self.beds[ev["bed"]].simulated if ev["bed"] in self.beds else False
         self.broadcast({"type": "event", "event": ev})
         if act:
             self.dispatcher.handle(ev)
@@ -215,13 +240,23 @@ class Ward:
         self.broadcast({"type": "event", "event": ev})
 
     # ---------- commands ----------
+    def is_alert_active(self, bed_id: str, incident_id: str) -> bool:
+        bed = self.beds.get(bed_id)
+        if bed is None:
+            return False
+        with bed.lock:
+            return bed.sm.incident_id == incident_id and bed.sm.buzzer
+
     def acknowledge(self, bed_id: str, by: str = "nurse", channel: str = "dashboard", t: float | None = None,
-                    actions: list | None = None, verdict: str | None = None) -> bool:
+                    incident_id: str | None = None, actions: list | None = None,
+                    verdict: str | None = None) -> bool:
         bed = self.beds.get(bed_id)
         if not bed:
             return False
         t = t or time.time()
         with bed.lock:
+            if incident_id is not None and incident_id != bed.sm.incident_id:
+                return False
             evs = bed.sm.acknowledge(t, by=by, channel=channel)
             if evs:
                 bed.source.acknowledge(t)
@@ -281,6 +316,67 @@ class Ward:
                 "last": ({"alert_id": last["alert_id"], "noted": last["noted"], "actions": last["actions"],
                           "verdict": last["verdict"]} if last and last["alert_id"] == b.alert_event_id else None)}
 
+    def record_bedside_check(self, bed_id: str, incident_id: str, outcome: str, by: str) -> bool:
+        bed = self.beds.get(bed_id)
+        if bed is None:
+            return False
+        with bed.lock:
+            state = bed.sm
+            if incident_id != state.incident_id or state.ack_t is None:
+                return False
+            if state.bedside_check is not None:
+                return state.bedside_check["outcome"] == outcome
+            t = time.time()
+            check = {"t": t, "outcome": outcome, "by": by}
+            self._event({"bed": bed_id, "type": "bedside_check", "from": state.state, "to": state.state,
+                         "incident_id": incident_id, **check})
+            state.bedside_check = check
+            return True
+
+    def _central_alarm(self, bed: Bed, t: float) -> None:
+        """Nobody took the call: sound the alarm at the central station until someone acknowledges.
+
+        Starts when everyone called so far missed or declined, or nobody picked up within CENTRAL_ALARM_S, or the
+        alert was escalated. A nurse who picked up gets until the next escalation step to acknowledge."""
+        if not settings.central_alarm_s or not bed.sm.buzzer or bed.sm.alert_t is None:
+            bed.alarm = None
+            return
+        if bed.alarm:
+            return
+        log_ = {(p, s) for i, p, s in bed.phone_log if i == bed.sm.incident_id}
+        called = bed.sm.chain.contacted if bed.sm.chain else []
+        missed = [p for p in called if {(p, "missed"), (p, "declined")} & log_]
+        answered = [p for p in called if (p, "answered") in log_]
+        if called and len(missed) == len(called) and not answered:
+            why = f"{PHONE_PEOPLE[called[-1]]} did not take the call"
+        elif bed.sm.state == sm.ESCALATED:
+            why = "not acknowledged in time"
+        elif not answered and t - bed.sm.alert_t >= settings.central_alarm_s:
+            why = f"no answer for {t - bed.sm.alert_t:.0f} s"
+        else:
+            return
+        bed.alarm = {"since": t, "why": why}
+        self._event({"bed": bed.id, "t": t, "type": "central_alarm", "from": bed.sm.state, "to": bed.sm.state,
+                     "reasons": [], "incident_id": bed.sm.incident_id, "message": why})
+
+    def record_phone(self, bed_id: str, incident_id: str, person: str, status: str,
+                     service: str = "phone app") -> bool:
+        """Log what the phone page (or Twilio) did with a call, once per incident, person and status. Never touches the alert."""
+        bed = self.beds.get(bed_id)
+        if bed is None or not bed.live or person not in PHONE_PEOPLE or status not in PHONE_STATUS:
+            return False
+        with bed.lock:
+            chain = bed.sm.chain
+            if incident_id != bed.sm.incident_id or chain is None or person not in chain.contacted:
+                return False
+            key = (incident_id, person, status)
+            if key in bed.phone_log:
+                return True
+            bed.phone_log = {k for k in bed.phone_log if k[0] == incident_id} | {key}
+            self._on_action(bed_id, {"service": service, "action": PHONE_STATUS[status].format(who=PHONE_PEOPLE[person]),
+                                     "ok": True, "person": person, "status": status, "incident_id": incident_id})
+            return True
+
     def calibrate(self, bed_id: str) -> bool:
         bed = self.beds.get(bed_id)
         if not bed:
@@ -303,7 +399,7 @@ class Ward:
 
     def shift_summary(self, hours: float = 12) -> dict:
         evs = [e for e in self.store.events(since=time.time() - hours * 3600, limit=5000)
-               if e["type"] in ("alert", "acknowledged", "recovered", "still_high", "escalate")
+               if e["type"] in ("alert", "acknowledged", "bedside_check", "recovered", "still_high", "escalate")
                and not (e["bed"] in self.beds and self.beds[e["bed"]].simulated and not self.beds[e["bed"]].live)]
         live = self.beds[self.live_id]
         care_stats = [{k: d[k] for k in ("label", "used", "eased", "median_min")}
@@ -349,6 +445,7 @@ class Ward:
             "cam_ok": bool((frame.get("pulse_cam") or {}).get("present")),
         }
         r["state"] = b.sm.snapshot(t)
+        r["central_alarm"] = b.alarm if b.sm.buzzer else None  # an acknowledgement silences it at once
         r["pulse_online"] = self.pulse.online(bed_id, t)
         r["pi"] = self.pi_stream.info(bed_id, r["pulse_online"], t)
         r["simulate"] = settings.simulate
@@ -358,6 +455,8 @@ class Ward:
         r["vision_fps"] = round(getattr(src, "vision_fps", 0.0), 1)
         r["preview"] = src.preview() if hasattr(src, "preview") else None
         r["care"] = self.care_view(bed_id)
+        if b.simulated and frame.get("demo"):
+            r["demo"] = frame["demo"]
         return r
 
     def pi_post(self, bed: str, body: dict, ip: str | None = None) -> dict:
@@ -383,4 +482,4 @@ class Ward:
         level = r.get("level", "").replace("_", " ").upper()
         return {"bed": bed_id, "state": b.sm.state, "level": level, "hr": hr, "status": state,
                 "text": f"BED {bed_id} · HR {hr:.0f} · {level} · {state}" if hr else f"BED {bed_id} · {level} · {state}",
-                "buzzer": b.sm.buzzer}
+                "buzzer": bool(b.alarm and b.sm.buzzer)}  # the Pi buzzer is part of the central alarm

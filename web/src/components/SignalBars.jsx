@@ -1,23 +1,26 @@
+import Icon from "./Icons.jsx";
+import MicMeter from "./MicMeter.jsx";
+
 function fmt(v, d = 2) {
   return v === null || v === undefined ? "—" : Number(v).toFixed(d);
 }
 
-export default function SignalBars({ live }) {
+export default function SignalBars({ live, soundRef }) {
   const a = live.activations || {};
   const raw = live.raw || {};
   const agreeing = new Set(live.agreeing || []);
   const camera = raw.pulse_source === "camera";                 // contactless (rPPG) stand-in
   const pulseOff = !live.simulate && !live.pulse_online && !camera;
   const rows = [
-    { key: "face", name: "FACE", detail: `PSPI ${fmt(raw.pspi)}`,
+    { key: "face", name: "Face", detail: `PSPI ${fmt(raw.pspi)}`,
       sub: [raw.brow_down != null && `brow ${fmt(raw.brow_down)}`, raw.eye_squint != null && `squint ${fmt(raw.eye_squint)}`,
             raw.nose_upper_lip != null && `nose/lip ${fmt(raw.nose_upper_lip)}`].filter(Boolean).join(" · ") },
-    { key: "sound", name: "SOUND", detail: `GROAN ${fmt(raw.groan)}`,
+    { key: "sound", name: "Pain sounds", detail: `Groan ${fmt(raw.groan)}`,
       sub: [`cry ${fmt(raw.cry)}`, `scream ${fmt(raw.scream)}`, raw.loudness_db != null && `${fmt(raw.loudness_db, 0)} dB`]
         .filter(Boolean).join(" · ") },
-    { key: "movement", name: "MOVEMENT", detail: `ENERGY ${fmt(raw.energy)}`,
+    { key: "movement", name: "Movement", detail: `Energy ${fmt(raw.energy)}`,
       sub: [raw.restless && "restless", raw.hand_to_torso && "hand on abdomen"].filter(Boolean).join(" · ") || "still" },
-    { key: "pulse", name: "PULSE", detail: raw.bpm ? `HR ${Math.round(raw.bpm)} bpm${camera ? " · camera" : ""}` : "HR —",
+    { key: "pulse", name: "Pulse", detail: raw.bpm ? `HR ${Math.round(raw.bpm)} bpm${camera ? " · camera" : ""}` : "HR —",
       sub: camera
         ? `contactless estimate (experimental) · SNR ${fmt(raw.cam_snr, 1)} dB · finger sensor offline`
         : pulseOff
@@ -29,18 +32,23 @@ export default function SignalBars({ live }) {
     <div className="bars">
       {rows.map((r) => {
         const v = a[r.key];
-        const absent = v === null || v === undefined;
+        // the activations fade over a few seconds; once the server says "no signal", don't show the old ones as current
+        const gone = live.level === "no_signal" && r.key !== "pulse" && live.present?.[r.key] === false;
+        const absent = v === null || v === undefined || gone;
         const off = r.key === "pulse" && pulseOff;
         return (
-          <div key={r.key} className={`bar-row ${absent ? "absent" : ""} ${agreeing.has(r.key) ? "agree" : ""}`}>
+          <div key={r.key} className={`bar-row ${absent ? "absent" : ""} ${!absent && agreeing.has(r.key) ? "agree" : ""}`}>
             <div className="bar-head">
-              <span className="label">{r.name}</span>
-              <span className="mono bar-detail">{off ? "OFFLINE" : absent ? "NOT PRESENT" : r.detail}</span>
+              <Icon name={r.key} />
+              <span className="bar-name">{r.name}</span>
+              {!absent && agreeing.has(r.key) && <span className="bar-tag">Contributing</span>}
+              <span className="bar-detail">{off ? "Offline" : absent ? (r.key === "pulse" ? "Not used" : "Not present") : r.detail}</span>
             </div>
             <div className="bar-track">
               <div className="bar-fill" style={{ width: `${absent ? 0 : Math.round(v * 100)}%` }} />
             </div>
-            <div className="bar-sub mono">{absent && !off ? (r.key === "pulse" ? "ignored (quality / movement)" : "signal not present — not treated as calm") : r.sub}</div>
+            <div className="bar-sub">{absent && !off ? (r.key === "pulse" ? "ignored (quality / movement)" : "signal not present, not treated as calm") : r.sub}</div>
+            {r.key === "sound" && soundRef && !live.simulate && <MicMeter soundRef={soundRef} status={live.devices?.mic} />}
           </div>
         );
       })}

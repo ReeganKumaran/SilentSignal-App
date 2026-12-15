@@ -19,7 +19,7 @@ from pathlib import Path
 import httpx
 
 from silentsignal.config import settings
-from silentsignal.integrations import mocks
+from silentsignal.integrations import mocks, twilio_call
 
 log = logging.getLogger(__name__)
 
@@ -38,6 +38,9 @@ def _headers() -> dict:
 def outbound_call(to_number: str, dynamic_vars: dict) -> dict:
     """Ring a nurse/guardian; the agent reads the alert and waits for 'acknowledged'."""
     dv = {k: str(v) for k, v in dynamic_vars.items()}
+    agent_ready = settings.elevenlabs_api_key and settings.elevenlabs_agent_id and settings.elevenlabs_phone_number_id
+    if not settings.mock_apis and not agent_ready and twilio_call.configured():
+        return twilio_call.call(to_number, dv)
     if not _live() or not to_number:
         why = "mock" if settings.mock_apis else ("no phone number" if not to_number else "no API key")
         return mocks.record("elevenlabs", "outbound_call", to=_mask(to_number), vars=dv, why=why)

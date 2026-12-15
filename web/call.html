@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>SilentSignal phone</title>
+    <meta name="theme-color" content="#161614" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="SilentSignal" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="/call/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/call/apple-touch-icon.png" />
+    <link rel="icon" href="/call/icon-192.png" />
+    <script type="module" src="/src/call/main.js"></script>
+  </head>
+  <body data-screen="setup">
+    <div id="link" class="strip" role="status">Connecting…</div>
+    <button id="sound" class="strip strip-sound" hidden>Sound is off. Tap here to turn it on.</button>
+
+    <main class="screen" data-for="setup">
+      <div class="brand"><svg class="pulse" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17h8l3-8 4 15 3-7h8" /></svg><h1>SilentSignal<br />phone</h1></div>
+      <fieldset>
+        <legend>This phone belongs to</legend>
+        <div class="choices" id="roles">
+          <label><input type="radio" name="role" value="nurse_1" checked /><span>Nurse 1</span></label>
+          <label><input type="radio" name="role" value="nurse_2" /><span>Nurse 2</span></label>
+          <label><input type="radio" name="role" value="guardian" /><span>Guardian</span></label>
+        </div>
+      </fieldset>
+      <fieldset id="langs" hidden>
+        <legend>Demo voice</legend>
+        <div class="choices">
+          <label><input type="radio" name="lang" value="en" checked /><span>English</span></label>
+          <label><input type="radio" name="lang" value="hi" /><span lang="hi">हिन्दी</span></label>
+          <label><input type="radio" name="lang" value="ta" /><span lang="ta">தமிழ்</span></label>
+        </div>
+      </fieldset>
+      <div class="bottom">
+        <p class="note">This phone can only ring while this page is open on the screen. Turn Silent Mode off and set Auto-Lock to Never.</p>
+        <button id="go" class="btn btn-main">Go on duty</button>
+      </div>
+    </main>
+
+    <main class="screen" data-for="duty">
+      <div class="brand"><svg class="pulse" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17h8l3-8 4 15 3-7h8" /></svg><h1><span id="duty-title">On duty</span><br /><span id="duty-role">Nurse 1</span></h1></div>
+      <p id="duty-state" class="state" role="status"></p>
+      <button id="open" class="btn btn-main" hidden>Open the alert</button>
+      <div class="bottom">
+        <p class="note">Keep this page open on the screen. This phone cannot ring in the background or when locked.</p>
+        <div class="row">
+          <button id="test" class="btn">Test ring</button>
+          <button id="off" class="btn">Go off duty</button>
+        </div>
+      </div>
+    </main>
+
+    <main class="screen" data-for="ringing">
+      <div class="caller">
+        <p class="label">Incoming call</p>
+        <h1>SilentSignal</h1>
+        <p class="bed"></p>
+        <p class="to"></p>
+      </div>
+      <div class="rings" aria-hidden="true"><i></i><i></i><i></i><svg class="pulse" viewBox="0 0 32 32"><path d="M3 17h8l3-8 4 15 3-7h8" /></svg></div>
+      <div class="bottom">
+        <div class="row">
+          <button id="decline" class="btn btn-tall">Decline</button>
+          <button id="answer" class="btn btn-main btn-tall">Answer</button>
+        </div>
+        <p class="demo">Demo call · no phone network used</p>
+      </div>
+    </main>
+
+    <main class="screen" data-for="call">
+      <div class="caller">
+        <p id="timer" class="label">00:00</p>
+        <h1>SilentSignal</h1>
+        <p class="bed"></p>
+      </div>
+      <section class="says">
+        <p id="voice" class="label" role="status"></p>
+        <p id="text"></p>
+        <div id="clips" class="choices" hidden>
+          <button data-lang="en">English</button><button data-lang="hi" lang="hi">हिन्दी</button><button data-lang="ta" lang="ta">தமிழ்</button>
+        </div>
+        <button id="again" class="btn btn-small">Play again</button>
+      </section>
+      <div class="bottom">
+        <p id="error" class="error" role="alert"></p>
+        <button id="ack" class="btn btn-main btn-ack">Acknowledge</button>
+        <button id="hangup" class="btn btn-quiet">End call without acknowledging</button>
+        <p class="demo">Demo call · no phone network used</p>
+      </div>
+    </main>
+
+    <main class="screen" data-for="ended">
+      <div class="caller">
+        <p id="end-label" class="label"></p>
+        <h1 id="end-title" role="alert"></h1>
+        <p id="end-text" class="state"></p>
+      </div>
+      <div class="bottom"><button id="done" class="btn btn-main">OK</button></div>
+    </main>
+  </body>
+</html>

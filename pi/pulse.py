@@ -21,6 +21,7 @@ BPM_BEATS = 10
 RMSSD_WINDOW_S = 30
 MIN_AMPLITUDE_V = 0.02      # filtered peak-to-peak below this = no finger
 NO_BEAT_S = 3.0
+MIN_REGULARITY = 0.6        # a pulse repeats itself; finger movement and loose contact do not
 
 
 class PulseProcessor:
@@ -87,6 +88,21 @@ class PulseProcessor:
         med = float(np.median(recent))
         return abs(ibi - med) <= 0.3 * med
 
+    def regularity(self) -> float:
+        """How well the last 5 s match themselves one beat later (autocorrelation peak, 40-180 per minute)."""
+        y = np.asarray(self._filt)[::5]
+        fs = self.fs / 5
+        if len(y) < 4 * fs:
+            return 0.0
+        y = y - y.mean()
+        ac = np.correlate(y, y, "full")[len(y) - 1:]
+        if ac[0] <= 0:
+            return 0.0
+        n = np.arange(len(y), 0, -1)
+        ac = (ac / n) / (ac[0] / n[0])              # fair comparison although longer shifts overlap less
+        a, b = int(fs * 60 / 180), int(fs * 60 / 40) + 1
+        return float(ac[a:b].max())
+
     def metrics(self, now: float) -> dict:
         y = np.asarray(self._filt)
         amp = float(np.percentile(y[-int(self.fs * 2.5):], 98) - np.percentile(y[-int(self.fs * 2.5):], 2)) if len(y) > self.fs else 0.0
@@ -107,21 +123,46 @@ class PulseProcessor:
             last10 = [i for tb, i in self.ibis if now - tb <= 10]
             rej = sum(1 for tr in self.rejected if now - tr <= 10)
             cv = float(np.std(last10) / np.mean(last10)) if len(last10) >= 4 else 1.0
-            quality = "good" if (len(last10) >= 4 and cv < 0.2 and rej <= 2) else "noisy"
-        if quality == "no_contact":
+            quality = "good" if (len(last10) >= 4 and cv < 0.2 and rej <= 2
+                                 and self.regularity() >= MIN_REGULARITY) else "noisy"
+        if quality != "good":  # never show a heart rate made of noise
             bpm, rmssd = None, None
         return {"bpm": bpm, "rmssd_ms": rmssd, "quality": quality, "amplitude_v": round(amp, 3),
                 "present": quality != "no_contact"}
 
 
+class RawAds1115:
+    """ADS1115 A0 through /dev/i2c-1 with the standard library only: nothing to install on the Pi."""
+
+    I2C_SLAVE = 0x0703
+    # start, A0 against GND, +/-4.096 V, continuous | 250 samples/s, comparator off
+    CONFIG = bytes([0x01, 0b1_100_001_0, 0b101_00011])
+
+    def __init__(self, address: int = 0x48, bus: str = "/dev/i2c-1"):
+        import fcntl
+
+        self.f = open(bus, "r+b", buffering=0)
+        fcntl.ioctl(self.f, self.I2C_SLAVE, address)
+        self.f.write(self.CONFIG)
+        time.sleep(0.01)
+        self.f.write(b"\x00")  # from now on every read returns the latest conversion
+
+    @property
+    def voltage(self) -> float:
+        return int.from_bytes(self.f.read(2), "big", signed=True) * 4.096 / 32768
+
+
 class Ads1115Sampler:
-    """Reads the ADS1115 A0 in continuous mode at FS samples/s (Adafruit CircuitPython ADS1x15 v3 API)."""
+    """Reads the ADS1115 A0 in continuous mode at FS samples/s: Adafruit library if installed, else directly."""
 
     def __init__(self, fs: int = FS, address: int = 0x48):
-        import board
-        from adafruit_ads1x15 import ADS1115, AnalogIn, ads1x15
-
         self.fs = fs
+        try:
+            import board
+            from adafruit_ads1x15 import ADS1115, AnalogIn, ads1x15
+        except ImportError:
+            self.chan = RawAds1115(address)
+            return
         i2c = board.I2C()
         self.ads = ADS1115(i2c, address=address)
         self.ads.gain = 1  # +/-4.096 V full scale (sensor runs at 3.3 V)
