@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 520" width="1440" height="520" role="img" aria-label="How SilentSignal turns one second of signals into a level, and what stops false alarms" font-family="Helvetica, Arial, sans-serif">
+<title>How SilentSignal turns one second of signals into a level, and what stops false alarms</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3B5560"/></marker></defs>
+<rect width="1440" height="520" fill="#FFFFFF"/>
+<polyline points="210,255 250,255" fill="none" stroke="#3B5560" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="450,255 490,255" fill="none" stroke="#3B5560" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="350,325 350,420" fill="none" stroke="#3B5560" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="690,255 710,255 710,180 730,180" fill="none" stroke="#3B5560" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="690,255 710,255 710,350 730,350" fill="none" stroke="#3B5560" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="860,80 860,120" fill="none" stroke="#3B5560" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="990,180 1010,180 1010,255 1030,255" fill="none" stroke="#3B5560" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="990,350 1010,350 1010,255 1030,255" fill="none" stroke="#3B5560" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="1115,80 1115,185" fill="none" stroke="#3B5560" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="1115,325 1115,420" fill="none" stroke="#3B5560" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="1200,255 1220,255 1220,170 1240,170" fill="none" stroke="#3B5560" stroke-width="2" marker-end="url(#a)"/>
+<polyline points="1330,220 1330,290" fill="none" stroke="#3B5560" stroke-width="2" marker-end="url(#a)"/>
+<rect x="20" y="200" width="190" height="110" rx="7" fill="#E7F0F3" stroke="#48707C" stroke-width="2"/>
+<text x="115" y="241" font-size="16" font-weight="700" text-anchor="middle" fill="#12262C">One second</text>
+<text x="115" y="260" font-size="14" text-anchor="middle" fill="#12262C">face, sound,</text>
+<text x="115" y="279" font-size="14" text-anchor="middle" fill="#12262C">movement, pulse</text>
+<polygon points="350,185 450,255 350,325 250,255" fill="#FFFFFF" stroke="#B57A00" stroke-width="2"/>
+<text x="350" y="250.5" font-size="16" font-weight="700" text-anchor="middle" fill="#4A3200">Can we see or</text>
+<text x="350" y="269.5" font-size="14" text-anchor="middle" fill="#4A3200">hear the patient?</text>
+<rect x="250" y="420" width="200" height="80" rx="7" fill="#FFF0CC" stroke="#B57A00" stroke-width="2"/>
+<text x="350" y="455.5" font-size="16" font-weight="700" text-anchor="middle" fill="#4A3200">Unable to assess</text>
+<text x="350" y="474.5" font-size="14" text-anchor="middle" fill="#4A3200">never shown as calm</text>
+<rect x="490" y="200" width="200" height="110" rx="7" fill="#FFFFFF" stroke="#48707C" stroke-width="2"/>
+<text x="590" y="241" font-size="16" font-weight="700" text-anchor="middle" fill="#12262C">Compare with this</text>
+<text x="590" y="260" font-size="14" text-anchor="middle" fill="#12262C">patient's own calm</text>
+<text x="590" y="279" font-size="14" text-anchor="middle" fill="#12262C">2 min baseline</text>
+<rect x="730" y="120" width="260" height="120" rx="7" fill="#12262C" stroke="#12262C" stroke-width="2"/>
+<text x="860" y="166" font-size="16" font-weight="700" text-anchor="middle" fill="#FFFFFF">Weighted score</text>
+<text x="860" y="185" font-size="14" text-anchor="middle" fill="#FFFFFF">face 0.4, sound 0.3</text>
+<text x="860" y="204" font-size="14" text-anchor="middle" fill="#FFFFFF">movement 0.2, pulse 0.1</text>
+<rect x="730" y="290" width="260" height="120" rx="7" fill="#12262C" stroke="#12262C" stroke-width="2"/>
+<text x="860" y="336" font-size="16" font-weight="700" text-anchor="middle" fill="#FFFFFF">Pain face alone</text>
+<text x="860" y="355" font-size="14" text-anchor="middle" fill="#FFFFFF">strong, brows lowered,</text>
+<text x="860" y="374" font-size="14" text-anchor="middle" fill="#FFFFFF">not smiling or laughing</text>
+<polygon points="1115,185 1200,255 1115,325 1030,255" fill="#FFFFFF" stroke="#B57A00" stroke-width="2"/>
+<text x="1115" y="250.5" font-size="16" font-weight="700" text-anchor="middle" fill="#4A3200">Over the</text>
+<text x="1115" y="269.5" font-size="14" text-anchor="middle" fill="#4A3200">threshold?</text>
+<rect x="1030" y="420" width="170" height="80" rx="7" fill="#E4F3EA" stroke="#1F7A4D" stroke-width="2"/>
+<text x="1115" y="455.5" font-size="16" font-weight="700" text-anchor="middle" fill="#0F3D27">Calm or watch</text>
+<text x="1115" y="474.5" font-size="14" text-anchor="middle" fill="#0F3D27">early warning</text>
+<rect x="1240" y="120" width="180" height="100" rx="7" fill="#FFF0CC" stroke="#B57A00" stroke-width="2"/>
+<text x="1330" y="156" font-size="16" font-weight="700" text-anchor="middle" fill="#4A3200">Must last</text>
+<text x="1330" y="175" font-size="14" text-anchor="middle" fill="#4A3200">15 s, or 5 s for</text>
+<text x="1330" y="194" font-size="14" text-anchor="middle" fill="#4A3200">face + groan</text>
+<rect x="1240" y="290" width="180" height="100" rx="7" fill="#B8231A" stroke="#B8231A" stroke-width="2"/>
+<text x="1330" y="335.5" font-size="16" font-weight="700" text-anchor="middle" fill="#FFFFFF">Alert</text>
+<text x="1330" y="354.5" font-size="14" text-anchor="middle" fill="#FFFFFF">with reasons</text>
+<rect x="730" y="20" width="260" height="60" rx="7" fill="#FFFFFF" stroke="#48707C" stroke-width="2"/>
+<text x="860" y="55" font-size="16" font-weight="700" text-anchor="middle" fill="#12262C">Pulse adds 0.10 at most</text>
+<rect x="1030" y="20" width="390" height="60" rx="7" fill="#E3EDFB" stroke="#2C5FA8" stroke-width="2"/>
+<text x="1225" y="55" font-size="16" font-weight="700" text-anchor="middle" fill="#15325C">Each false-alarm tap makes this bed stricter</text>
+<rect x="452.3" y="227" width="31.4" height="21" fill="#FFFFFF" rx="3"/><text x="468" y="243" font-size="14" text-anchor="middle" fill="#12262C">yes</text>
+<rect x="358.2" y="361" width="23.6" height="21" fill="#FFFFFF" rx="3"/><text x="370" y="377" font-size="14" text-anchor="middle" fill="#12262C">no</text>
+<rect x="1123.2" y="361" width="23.6" height="21" fill="#FFFFFF" rx="3"/><text x="1135" y="377" font-size="14" text-anchor="middle" fill="#12262C">no</text>
+<rect x="1203.3" y="204" width="31.4" height="21" fill="#FFFFFF" rx="3"/><text x="1219" y="220" font-size="14" text-anchor="middle" fill="#12262C">yes</text>
+</svg>

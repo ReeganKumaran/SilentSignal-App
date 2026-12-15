@@ -101,14 +101,14 @@ Auto-estimated **PAINAD**, **FLACC**, **CPOT** (`fusion/scales.py`), each item w
 SQLite tables: events, frames, baselines (tagged sim/live), `care`, `bed_settings`. Database closes safely on shutdown.
 
 ## 13. Raspberry Pi
-ADS1115 over I2C, `luma.oled` display, `gpiozero` button/LED, systemd service. Deploy with `make pi-deploy PI_HOST=<ip> PI_USER=benx`. Ollama is available on the Pi.
+ADS1115 over I2C, `luma.oled` display, `gpiozero` button/LED, systemd service. Deploy with `make pi-deploy PI_HOST=<ip> PI_USER=benx`.
 
 ## 14. Configuration (`.env`)
 `SIMULATE`, `MOCK_APIS`, `CAMERA_INDEX` (falls back to 0-3), `RPPG`, `BED_SCALE_<id>`, `ESCALATE_*`, `DEMO_CALM_S`, `DEMO_RISE_S`, `SIM_SESSION`, `GUARDIAN_TELEGRAM_CHAT_ID`, `WEBHOOK_SECRET`, `TELEGRAM_DEV_*`, plus API keys. See `.env.example`.
 
 ## 15. Build, run, test
 - `make setup`, `make assets`, `make sim` (demo), `make run` (live, from Terminal for camera permission), `make test`, `make train`, `make rppg-check`, `make share`.
-- Tests: 83 pass, 1 skipped (needs recorded sessions).
+- Tests: `make test`; also run on every push (`.github/workflows/tests.yml`). One is skipped until sessions are recorded.
 - Start/stop details: `docs/RUNNING.md`.
 
 ## 16. Known limitations
