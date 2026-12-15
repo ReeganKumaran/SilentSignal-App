@@ -115,3 +115,5 @@ bed and missed pain against nurse-scored PAINAD.
 | [`docs/`](docs) | [Setup](docs/SETUP.md) · [Design rules](docs/DESIGN.md) · [Demo walkthrough and video](docs/BED04_DEMO.md) · [Phone app](docs/PHONE_CALL.md) · [Privacy](docs/PRIVACY.md) · [Metrics](docs/METRICS.md) · [Technical spec](docs/TECHNICAL_SPEC.md) |
 
 Built with MediaPipe, YAMNet, FastAPI, React, Raspberry Pi, Gemini, ElevenLabs and Twilio by the SilentSignal team.
+
+hello world
