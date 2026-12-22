@@ -242,9 +242,10 @@ function render() {
   const link = $("link");
   const lost = !S.live && down >= 2;
   link.className = `strip ${S.live ? "live" : lost ? "down" : ""}`;
-  set(link, S.live ? "Connected to SilentSignal" : !lost ? "Connecting…"
-    : S.duty && S.screen === "duty" ? `Not connected. This phone cannot ring. Reconnecting… ${down} s`
-      : `Not connected to SilentSignal. Reconnecting… ${down} s`);
+  set($("link-text"), S.live ? "Connected to SilentSignal" : !lost ? "Connecting…"
+    : S.duty && S.screen === "duty" ? "Not connected. This phone cannot ring. Reconnecting…"
+      : "Not connected to SilentSignal. Reconnecting…");
+  set($("link-age"), lost ? `${down} s` : ""); // on its own, or a screen reader would repeat the line every second
   $("sound").hidden = !S.duty || S.soundOk;
   $("langs").hidden = !hasClip();
   document.querySelectorAll(".bed").forEach((el) => set(el, `Bed ${S.bed}`));

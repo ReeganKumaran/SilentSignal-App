@@ -1,9 +1,21 @@
+import { useState } from "react";
 import Icon from "./Icons.jsx";
+import { PEOPLE } from "../format.js";
 
-const TARGET = { nurse_1: "Nurse 1", nurse_2: "Nurse 2", guardian: "Guardian" };
+const ALERTS = ["alert", "escalate", "central_alarm", "acknowledged", "still_high"];
+const CARE = ["acknowledged", "bedside_check", "care_noted", "recovered", "still_high", "recovery_window_ended",
+              "sensitivity_adjusted"];
+const FILTERS = {
+  all: ["All events", () => true],
+  alerts: ["Alerts and calls", (e) => ALERTS.includes(e.type) || !!e.person || !!e.action?.startsWith("call_")],
+  care: ["Care and follow-up", (e) => CARE.includes(e.type)],
+};
 
 function time(t) {
-  return new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const d = new Date(t * 1000);
+  const clock = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  // the first hours after midnight still show the evening before
+  return d.toDateString() === new Date().toDateString() ? clock : `${d.toLocaleDateString([], { day: "numeric", month: "short" })} ${clock}`;
 }
 
 export function describe(e) {
@@ -12,7 +24,7 @@ export function describe(e) {
       return { tag: "ALERT", tone: "red", text: `${e.headline || "Discomfort"} · ${(e.reasons || []).join(", ")}` +
         (e.why ? ` (${e.why})` : "") + (e.scale ? ` · ${e.scale}` : "") + (e.care_hint ? ` · ${e.care_hint}` : "") };
     case "escalate":
-      return { tag: "CALL", tone: "red", text: `Calling ${TARGET[e.target] || e.target}` +
+      return { tag: "CALL", tone: "red", text: `Calling ${PEOPLE[e.target] || e.target}` +
         (e.minutes_since_alert ? ` · ${e.minutes_since_alert} min after alert` : "") };
     case "central_alarm":
       return { tag: "ALARM", tone: "red", text: `Central station alarm: ${e.message}` };
@@ -70,29 +82,43 @@ export function describe(e) {
 }
 
 export default function Timeline({ events, bed, allBeds, onReplay }) {
+  const [filter, setFilter] = useState("all");
+  const [, wanted] = FILTERS[filter];
   const shown = events
     .filter((e) => allBeds || e.bed === bed)
     .filter((e) => !allBeds || !["watch", "normal"].includes(e.type)) // keep the all-beds view readable
+    .filter(wanted)
     .slice(-60)
     .reverse();
   return (
-    <ol className="timeline">
-      {shown.length === 0 && <li className="ev-none">No events yet.</li>}
-      {shown.map((e) => {
-        const d = describe(e);
-        return (
-          <li key={`${e.id}-${e.t}`} className={`ev ev-${d.tone}`}>
-            <span className="ev-time">{time(e.t)}</span>
-            <span className={`ev-tag tag-${d.tone}`}>{allBeds ? `${e.bed} · ` : ""}{d.tag}</span>
-            <span className="ev-text">
-              {d.text}
-              {e.action === "evidence_replay" && e.url && onReplay && (
-                <button className="btn btn-small btn-replay" onClick={() => onReplay(e.url)}><Icon name="play" />REPLAY</button>
-              )}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
+    <>
+      <div className="ev-filter" role="group" aria-label="Show">
+        {Object.entries(FILTERS).map(([k, [label]]) => (
+          <button key={k} className={`chip-btn ${filter === k ? "on" : ""}`} aria-pressed={filter === k}
+                  onClick={() => setFilter(k)}>{label}</button>
+        ))}
+      </div>
+      <ol className="timeline" tabIndex={0} aria-label="Events, newest first">
+        {shown.length === 0 && (
+          <li className="ev-none">{filter === "all" ? "No events yet. Alerts, calls and care notes will appear here."
+            : `No ${FILTERS[filter][0].toLowerCase()} in the last hours.`}</li>
+        )}
+        {shown.map((e) => {
+          const d = describe(e);
+          return (
+            <li key={`${e.id}-${e.t}-${e.type}-${e.action || ""}`} className={`ev ev-${d.tone}`}>
+              <span className="ev-time">{time(e.t)}</span>
+              <span className={`ev-tag tag-${d.tone}`}>{allBeds ? `${e.bed} · ` : ""}{d.tag}</span>
+              <span className="ev-text">
+                {d.text}
+                {e.action === "evidence_replay" && e.url && onReplay && (
+                  <button className="btn btn-small btn-replay" onClick={() => onReplay(e.url)}><Icon name="play" />REPLAY</button>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </>
   );
 }

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { duration } from "../format.js";
 import Icon from "./Icons.jsx";
 
 const WINDOW_S = 8;    // seconds of trace on screen
@@ -103,14 +104,12 @@ export default function PiPanel({ live, waveRef }) {
   const raw = live.raw || {};
   const online = !!pi.online;
   const heart = useRef(null); // toggled by the canvas loop on each beat
-  const [, force] = useState(0);
-  useEffect(() => { const id = setInterval(() => force((n) => n + 1), 1000); return () => clearInterval(id); }, []);
 
   const piBpm = raw.pulse_source !== "camera" ? raw.bpm : null;
   const quality = online ? raw.quality : null;
   const status = !pi.seen
     ? "Pi not connected"
-    : online ? (pi.source === "fake" ? "Pi online · TEST SIGNAL" : "Pi online · ADS1115 A0") : `Pi offline · last seen ${Math.round(pi.last_seen_s)} s ago`;
+    : online ? (pi.source === "fake" ? "Pi online · TEST SIGNAL" : "Pi online · ADS1115 A0") : `Pi offline · last seen ${duration(pi.last_seen_s)} ago`;
 
   return (
     <section className="panel screen pi-panel">
@@ -134,7 +133,7 @@ export default function PiPanel({ live, waveRef }) {
       </dl>
       <p className="pi-foot">
         {!pi.seen
-          ? "Start the bedside agent on the Pi (systemctl start silentsignal-pi), or `make pi-fake` to test."
+          ? <>Start the agent on the Pi: <code>systemctl start silentsignal-pi</code>. To test: <code>make pi-fake</code></>
           : `Trends only, never alerts on its own · ${pi.host || "pi"}${pi.ip ? ` · ${pi.ip}` : ""} · swing ${pi.swing_v != null ? pi.swing_v.toFixed(3) : "—"} V` +
             `${pi.errors ? ` · ${pi.errors} read errors` : ""}`}
       </p>

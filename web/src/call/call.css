@@ -54,8 +54,9 @@ legend { padding: 0 0 8px; font-size: 15px; color: var(--muted); }
 .btn-ack { min-height: 112px; font-size: 28px; }
 .btn-small { min-height: 48px; font-size: 16px; align-self: flex-start; }
 .btn-quiet { background: none; border-color: transparent; color: var(--muted); min-height: 48px; font-size: 16px; padding: 8px; }
+@media (hover: hover) { .btn:hover:not(:disabled), .choices button:hover:not(.on) { filter: brightness(1.12); } }
 .btn:active { filter: brightness(1.15); }
-.btn:disabled { opacity: 0.55; }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .caller h1 { margin-top: 6px; }
 .caller .bed { font-size: 30px; font-weight: 600; color: var(--accent); }

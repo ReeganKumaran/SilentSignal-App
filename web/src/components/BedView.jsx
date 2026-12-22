@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { post } from "../useWard.js";
 import StatusBand from "./StatusBand.jsx";
 import SignalBars from "./SignalBars.jsx";
@@ -11,6 +11,7 @@ import Sheet from "./Sheet.jsx";
 import Icon from "./Icons.jsx";
 import { CareCard, CareSheet } from "./Care.jsx";
 import DemoVoiceAlert from "./DemoVoiceAlert.jsx";
+import SummarySheet from "./SummarySheet.jsx";
 
 const CHECK_OUTCOMES = {
   concern_observed: "Concern observed",
@@ -18,10 +19,25 @@ const CHECK_OUTCOMES = {
   unable_to_assess: "Unable to assess at bedside",
 };
 
+function ReplaySheet({ src, onClose }) {
+  const [gone, setGone] = useState(false);
+  return (
+    <Sheet wide title="Evidence replay: 25 s before the alert" onClose={onClose}>
+      {gone
+        ? <p className="replay-gone" role="alert">This replay is no longer available. Clips are deleted after 24 hours.</p>
+        : <img className="replay-img" src={src} width="480" height="300" onError={() => setGone(true)}
+               alt="Landmark-only replay of the moments before the alert" />}
+      <p className="note">Built only from face-mesh dots, body landmarks and signal levels. No video or audio was
+        recorded. Kept 24 h.</p>
+    </Sheet>
+  );
+}
+
 export default function BedView({ ward }) {
   const { live, history, events, lastTick, waveRef, meshRef, soundRef } = ward;
   const [busy, setBusy] = useState("");
-  const [summary, setSummary] = useState(null);
+  const [acked, setAcked] = useState(null); // incident acknowledged here; the next reading confirms it
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [careOpen, setCareOpen] = useState(false);
   const [replay, setReplay] = useState(null);
   const alertT = live.state?.alert_t;
@@ -31,6 +47,12 @@ export default function BedView({ ward }) {
   const [allBeds, setAllBeds] = useState(false);
   const [outcome, setOutcome] = useState("");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (!notice) return undefined;
+    const id = setTimeout(() => setNotice(""), 6000);
+    return () => clearTimeout(id);
+  }, [notice]);
   const bed = live.bed;
   const st = live.state?.state;
   const canAck = st === "ALERT" || st === "ESCALATED";
@@ -40,19 +62,16 @@ export default function BedView({ ward }) {
   const checkDue = incident && live.state.ack_t != null;
   const careDue = live.care?.last && !live.care.last.noted && !canAck;
 
+  // an error or a half-made choice belongs to one incident, never to the next
+  useEffect(() => { setError(""); setOutcome(""); }, [incident]);
+
   const act = async (name, fn) => {
     setBusy(name);
     setError("");
-    try {
-      const result = await fn();
-      if (result?.detail || result?.ok === false) {
-        setError(typeof result.detail === "string" ? result.detail : "Unable to complete this action.");
-      }
-    } catch {
-      setError("Unable to reach the server. Try again when connected.");
-    } finally {
-      setBusy("");
-    }
+    setNotice("");
+    const result = await fn();
+    if (!result.ok) setError(result.error);
+    setBusy("");
   };
 
   return (
@@ -76,13 +95,14 @@ export default function BedView({ ward }) {
           </div>
         )}
         <div className="do-row">
-          <button className="btn btn-primary" disabled={!canAck || busy === "ack"}
+          <button className="btn btn-primary" disabled={!canAck || busy === "ack" || acked === incident}
                   onClick={() => act("ack", async () => {
                     const r = await post(`/api/beds/${bed}/ack`, { incident_id: incident }); // stop the chain first
+                    if (r.ok) setAcked(incident);
                     if (r.ok && !live.demo) setCareOpen(true); // then ask what was done (the scripted demo uses the bedside check)
                     return r;
                   })}>
-            ACKNOWLEDGE
+            {busy === "ack" ? "SENDING…" : "ACKNOWLEDGE"}
           </button>
           {canAck && replayUrl && (
             <button className="btn btn-replay-lg" onClick={() => setReplay(replayUrl)}><Icon name="play" />REPLAY</button>
@@ -102,6 +122,7 @@ export default function BedView({ ward }) {
           )}
         </div>
         {error && <p className="do-error" role="alert">{error}</p>}
+        <p className="do-note" role="status">{notice}</p>
       </StatusBand>
 
       <div className="tools">
@@ -116,10 +137,7 @@ export default function BedView({ ward }) {
                   onClick={() => act("cal", () => post(`/api/beds/${bed}/calibrate`))}>
             {bl.calibrating ? `Calibrating ${Math.round(bl.progress * 100)}%` : "Calibrate"}
           </button>
-          <button className="btn btn-small" disabled={busy === "sum"}
-                  onClick={() => act("sum", async () => setSummary(await post("/api/summary")))}>
-            {busy === "sum" ? "Writing…" : "Shift summary"}
-          </button>
+          <button className="btn btn-small" onClick={() => setSummaryOpen(true)}>Shift summary</button>
         </div>
       </div>
 
@@ -153,20 +171,12 @@ export default function BedView({ ward }) {
         </section>
       </div>
 
-      {careOpen && <CareSheet bed={bed} care={live.care} onClose={() => setCareOpen(false)} />}
-      {replay && (
-        <Sheet wide title="Evidence replay: 25 s before the alert" onClose={() => setReplay(null)}>
-          <img className="replay-img" src={replay} alt="Landmark-only replay of the moments before the alert" />
-          <p className="note">Built only from face-mesh dots, body landmarks and signal levels. No video or audio was
-            recorded. Kept 24 h.</p>
-        </Sheet>
+      {careOpen && (
+        <CareSheet bed={bed} care={live.care} onClose={() => setCareOpen(false)}
+                   onSaved={() => { setCareOpen(false); setNotice("Care note saved."); }} />
       )}
-      {summary && (
-        <Sheet wide title={`Shift summary (${summary.source === "gemini" ? "written by Gemini" : "template"})`}
-               onClose={() => setSummary(null)}>
-          <pre className="summary-text">{summary.text}</pre>
-        </Sheet>
-      )}
+      {replay && <ReplaySheet src={replay} onClose={() => setReplay(null)} />}
+      {summaryOpen && <SummarySheet onClose={() => setSummaryOpen(false)} />}
     </main>
   );
 }

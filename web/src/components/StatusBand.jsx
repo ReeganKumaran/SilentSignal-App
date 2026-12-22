@@ -1,8 +1,8 @@
 import Icon from "./Icons.jsx";
+import { duration, PEOPLE } from "../format.js";
 
 export const LEVEL = { calm: "CALM", watch: "WATCH", discomfort: "DISCOMFORT CUES", strong_pain: "STRONG CUES", no_signal: "UNABLE TO ASSESS" };
 const LEVEL_TEXT = { calm: "calm", watch: "watch", discomfort: "discomfort cues", strong_pain: "strong cues", no_signal: "unable to assess" };
-const CHAIN = [["nurse_1", "Nurse 1", "at once"], ["nurse_2", "Nurse 2", "at 2 min"], ["guardian", "Guardian", "at 4 min"]];
 
 /** "GRIMACE + MOANING" from the server, in sentence case (HR stays HR). */
 function sentence(s) {
@@ -10,10 +10,7 @@ function sentence(s) {
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
-function ago(s) {
-  const n = Math.max(0, Math.round(s));
-  return n < 60 ? `${n} s ago` : `${Math.floor(n / 60)} min ${n % 60} s ago`;
-}
+const ago = (s) => `${duration(s)} ago`;
 
 /** What the band says for each state: colour tone, icon, title, one line of plain detail. */
 function reading(live, now) {
@@ -47,7 +44,8 @@ function reading(live, now) {
   };
 }
 
-function Escalation({ state }) {
+/** Who is called and when, with the times this server is really set to (ESCALATE_* in .env). */
+function Escalation({ state, now }) {
   const contacted = new Set(state?.contacted || []);
   const active = ["ALERT", "ESCALATED"].includes(state?.state);
   const acked = ["ACKNOWLEDGED", "RECOVERY"].includes(state?.state) || (!active && state?.ack_t);
@@ -55,12 +53,17 @@ function Escalation({ state }) {
     <>
       {!active && contacted.size === 0 && <p className="chain-when">If a check is requested, calls go to</p>}
       <ol className="chain" aria-label="Escalation chain">
-        {CHAIN.map(([k, name, at]) => (
-          <li key={k} className={contacted.has(k) ? (acked ? "done" : "on") : ""}>
-            <b>{name}</b>
-            <span>{contacted.has(k) ? (acked ? "called, stopped" : "calling") : at}</span>
-          </li>
-        ))}
+        {(state?.chain || []).map(({ target, after_s: after }) => {
+          const called = contacted.has(target);
+          const left = active && state.alert_t && now ? state.alert_t + after - now : null;
+          return (
+            <li key={target} className={called ? (acked ? "done" : "on") : ""}>
+              <b>{PEOPLE[target] || target}</b>
+              <span>{called ? (acked ? "called, stopped" : "calling")
+                : left !== null ? `in ${duration(left)}` : after ? `at ${duration(after)}` : "at once"}</span>
+            </li>
+          );
+        })}
       </ol>
     </>
   );
@@ -100,7 +103,7 @@ export default function StatusBand({ live, now, simulate, children }) {
       </div>
       <div className="band-do">
         {children}
-        <Escalation state={live.state} />
+        <Escalation state={live.state} now={now} />
       </div>
     </section>
   );

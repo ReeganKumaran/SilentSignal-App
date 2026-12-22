@@ -3,36 +3,38 @@ import { post } from "../useWard.js";
 import Sheet from "./Sheet.jsx";
 
 /** After acknowledging: what did the nurse do, and was it pain? (one tap each, all optional) */
-export function CareSheet({ bed, care, onClose }) {
+export function CareSheet({ bed, care, onClose, onSaved }) {
   const [actions, setActions] = useState(care?.last?.actions || []);
   const [verdict, setVerdict] = useState(care?.last?.verdict || null);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const toggle = (a) => setActions((xs) => (xs.includes(a) ? xs.filter((x) => x !== a) : [...xs, a]));
+  const pick = (v) => setVerdict((old) => (old === v && !care?.last?.verdict ? null : v)); // a second tap takes it back
   const save = async () => {
     setBusy(true);
-    try {
-      await post(`/api/beds/${bed}/care`, { actions, verdict });
-      onClose();
-    } finally {
-      setBusy(false);
-    }
+    setError("");
+    const r = await post(`/api/beds/${bed}/care`, { actions, verdict });
+    if (r.ok) return onSaved();
+    setBusy(false);
+    setError(`Not saved. ${r.error}`); // the sheet stays open, so nothing has to be entered again
   };
   return (
     <Sheet title={`Bed ${bed} acknowledged. What did you do?`} closeLabel="Later" onClose={onClose}>
-      <div className="chips">
+      <div className="chips" role="group" aria-label="Care given">
         {Object.entries(care?.actions || {}).map(([k, label]) => (
-          <button key={k} className={`chip-btn ${actions.includes(k) ? "on" : ""}`} onClick={() => toggle(k)}>
+          <button key={k} className={`chip-btn ${actions.includes(k) ? "on" : ""}`} aria-pressed={actions.includes(k)} onClick={() => toggle(k)}>
             {label}
           </button>
         ))}
       </div>
-      <h3 className="sheet-q">Was it pain?</h3>
-      <div className="chips">
-        <button className={`chip-btn ${verdict === "pain" ? "on" : ""}`} onClick={() => setVerdict("pain")}>
+      <h3 className="sheet-q" id="care-verdict">Was it pain?</h3>
+      <div className="chips" role="group" aria-labelledby="care-verdict">
+        <button className={`chip-btn ${verdict === "pain" ? "on" : ""}`} aria-pressed={verdict === "pain"}
+                onClick={() => pick("pain")}>
           Yes, discomfort / pain
         </button>
-        <button className={`chip-btn warn ${verdict === "false_alarm" ? "on" : ""}`}
-                onClick={() => setVerdict("false_alarm")}>
+        <button className={`chip-btn warn ${verdict === "false_alarm" ? "on" : ""}`} aria-pressed={verdict === "false_alarm"}
+                onClick={() => pick("false_alarm")}>
           False alarm
         </button>
       </div>
@@ -40,8 +42,9 @@ export function CareSheet({ bed, care, onClose }) {
         False alarm makes this bed slightly less sensitive. Every answer is saved as training data
         (feature numbers only, live mode).
       </p>
+      {error && <p className="panel-error" role="alert">{error}</p>}
       <button className="btn btn-strong btn-save" disabled={busy || (!actions.length && !verdict)} onClick={save}>
-        Save care note
+        {busy ? "Saving…" : "Save care note"}
       </button>
     </Sheet>
   );
@@ -55,7 +58,9 @@ export function CareCard({ bed, care }) {
     <section className="panel care">
       <div className="panel-head"><h2>What has helped bed {bed}</h2></div>
       {st.length === 0 ? (
-        <p className="care-empty">No care notes yet. After acknowledging, record what you did.</p>
+        <p className="care-empty">{care.last?.noted
+          ? "Care note saved. Whether it helped shows here once the signals settle."
+          : "No care notes yet. After acknowledging, record what you did."}</p>
       ) : (
         <ul className="care-list">
           {st.map((d) => (

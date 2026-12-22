@@ -21,7 +21,7 @@ const ICON = { red: "alert", grey: "none", blue: "ack", amber: "watch", green: "
 
 export default function WardGrid({ beds, liveBed, simulate }) {
   return (
-    <section className="ward" aria-label={simulate ? `Ward, simulated. Bed ${liveBed} demo` : `Ward. Bed ${liveBed} live, others simulated`}>
+    <ul className="ward" aria-label={simulate ? `Ward, simulated. Bed ${liveBed} demo` : `Ward. Bed ${liveBed} live, others simulated`}>
       {beds.map((b) => {
         const t = tone(b);
         const alerting = ["ALERT", "ESCALATED"].includes(b.state);
@@ -29,7 +29,7 @@ export default function WardGrid({ beds, liveBed, simulate }) {
           : b.rising ? "Early warning, rising" : b.pulse_offline ? "Pulse sensor offline" : "";
         const band = b.level !== "no_signal" && b.scale && b.scale.total !== null ? b.scale.band : "";
         return (
-          <div key={b.bed} className={`tile tile-${t} ${b.live ? "tile-live" : ""}`}>
+          <li key={b.bed} className={`tile tile-${t} ${b.live ? "tile-live" : ""}`}>
             <div className="tile-top">
               <span className="tile-bed"><small>Bed</small> {b.bed}</span>
               <span className="tile-hr">{b.hr ? `HR ${Math.round(b.hr)}` : "HR —"}</span>
@@ -45,9 +45,9 @@ export default function WardGrid({ beds, liveBed, simulate }) {
             {extra
               ? <div className="tile-extra">{extra}{(alerting || b.rising) && b.pulse_offline ? " · pulse sensor offline" : ""}</div>
               : <div className="tile-band">{band}</div>}
-          </div>
+          </li>
         );
       })}
-    </section>
+    </ul>
   );
 }

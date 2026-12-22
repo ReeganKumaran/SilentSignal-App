@@ -9,6 +9,11 @@ export default function ScoreChart({ history, threshold, now }) {
     early: p.rising ? p.score : null,
     alert: ["ALERT", "ESCALATED"].includes(p.state) ? p.score : null,
   }));
+  const scored = history.filter((p) => p.score != null);
+  const latest = history.at(-1)?.score;
+  const label = scored.length
+    ? `Discomfort score, last 5 minutes: ${latest == null ? "no signal now" : `now ${latest.toFixed(2)}`}, highest ${Math.max(...scored.map((p) => p.score)).toFixed(2)}, alert threshold ${threshold.toFixed(2)}`
+    : "Discomfort score: no readings in the last 5 minutes";
   return (
     <div className="chart">
       <div className="panel-head">
@@ -19,7 +24,8 @@ export default function ScoreChart({ history, threshold, now }) {
           <span><i style={{ background: RED }} />alert active</span>
         </div>
       </div>
-      <div className="chart-plot">
+      <div className="chart-plot" role="img" aria-label={label}>
+        {scored.length === 0 && <p className="chart-empty">No score in the last 5 minutes: the patient cannot be assessed.</p>}
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 8, right: 14, bottom: 0, left: -22 }}>
             <CartesianGrid stroke={INK} strokeOpacity={0.1} vertical={false} />

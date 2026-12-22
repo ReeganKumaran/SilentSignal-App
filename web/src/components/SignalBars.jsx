@@ -44,7 +44,8 @@ export default function SignalBars({ live, soundRef }) {
               {!absent && agreeing.has(r.key) && <span className="bar-tag">Contributing</span>}
               <span className="bar-detail">{off ? "Offline" : absent ? (r.key === "pulse" ? "Not used" : "Not present") : r.detail}</span>
             </div>
-            <div className="bar-track">
+            <div className="bar-track" role="meter" aria-label={`${r.name} strength`} aria-valuemin={0} aria-valuemax={100}
+                 aria-valuenow={absent ? 0 : Math.round(v * 100)} aria-valuetext={absent ? "no signal" : `${Math.round(v * 100)}%`}>
               <div className="bar-fill" style={{ width: `${absent ? 0 : Math.round(v * 100)}%` }} />
             </div>
             <div className="bar-sub">{absent && !off ? (r.key === "pulse" ? "ignored (quality / movement)" : "signal not present, not treated as calm") : r.sub}</div>
