@@ -53,6 +53,16 @@ def test_missing_signals_are_not_scored_as_calm():
     assert p["assessed"] < p["of"]
 
 
+def test_no_signals_at_all_is_not_assessed_instead_of_no_pain():
+    r = last_result([("strong", 30, 2)], face_ok=False, sound_ok=False, move_ok=False)
+    assert r["level"] == "no_signal"
+    for name in scales.SCALES:
+        for state in (sm.NORMAL, sm.RECOVERY):  # after care, silence is not "settling" either
+            a = scales.assess(name, r, state, r["t"] - 60)
+            assert a["total"] is None and a["band"] == "not assessed" and a["assessed"] == 0, a
+            assert "not assessed" in a["text"] and "0/" not in a["text"]
+
+
 def test_consolability_after_care():
     pain = last_result([("calm", 30, 0), ("strong", 40, 2)])
     calm = last_result([("calm", 60, 0)])

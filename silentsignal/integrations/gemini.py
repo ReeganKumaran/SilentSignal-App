@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import logging
+import statistics
 import time
 
 from silentsignal.config import settings
@@ -91,7 +92,7 @@ def template_summary(events: list[dict], care: dict | None = None) -> str:
     lines = [f"Shift summary: {len(alerts)} alert(s) on {len(beds)} bed(s)" + (f" ({', '.join(beds)})." if beds else ".")]
     rts = [e.get("response_s") for e in acks if e.get("response_s") is not None]
     if rts:
-        lines.append(f"{len(acks)} acknowledged; median response {sorted(rts)[len(rts) // 2] / 60:.1f} min.")
+        lines.append(f"{len(acks)} acknowledged; median response {statistics.median(rts) / 60:.1f} min.")
     for e in alerts[-5:]:
         lines.append(f"- Bed {e.get('bed')} at {time.strftime('%H:%M', time.localtime(e['t']))}: "
                      f"{_short(e.get('reasons', []))}.")

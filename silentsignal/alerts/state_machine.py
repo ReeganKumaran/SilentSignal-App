@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from uuid import uuid4
 
-from silentsignal.alerts.escalation import EscalationChain
+from silentsignal.alerts.escalation import EscalationChain, default_steps
 from silentsignal.config import settings
 
 NORMAL, WATCH, ALERT, ESCALATED, ACKNOWLEDGED, RECOVERY = (
@@ -184,4 +184,6 @@ class AlertStateMachine:
                 "incident_id": self.incident_id, "bedside_check": self.bedside_check,
                 "alert_t": self.alert_t, "ack_t": self.ack_t, "cooldown": self.in_cooldown(t),
                 "contacted": self.chain.contacted if self.chain else [],
+                "chain": [{"target": s.target, "after_s": s.after_s}
+                          for s in (self.chain.steps if self.chain else default_steps())],
                 "alert_reasons": self.alert_reasons}

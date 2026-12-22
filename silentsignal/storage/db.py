@@ -28,7 +28,8 @@ EVENT_COLS = {"bed", "t", "type", "from", "to", "level", "score", "reasons"}
 class Store:
     def __init__(self, path: Path | str = settings.db_path):
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        self._db = sqlite3.connect(str(path), check_same_thread=False)
+        # short timeout: when another program locks the file, the one-second ward loop must not wait for it
+        self._db = sqlite3.connect(str(path), check_same_thread=False, timeout=0.5)
         self._db.executescript(SCHEMA)
         cols = [r[1] for r in self._db.execute("PRAGMA table_info(baselines)")]
         if "source" not in cols:  # older databases: untagged baselines are never loaded as live

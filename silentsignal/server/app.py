@@ -15,7 +15,7 @@ from contextlib import asynccontextmanager
 from typing import Literal
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
@@ -137,6 +137,15 @@ class BedsideCheck(IncidentAction):
     outcome: Literal["concern_observed", "no_concern_observed", "unable_to_assess"]
 
 
+class CareNote(BaseModel):
+    actions: list[str] | None = None
+    verdict: str | None = None
+
+
+class ScaleChoice(BaseModel):
+    scale: str = ""
+
+
 class PhoneReport(BaseModel):
     """What the phone page (/call) did with a call. Only logged: it can never change an alert."""
     model_config = ConfigDict(extra="forbid")
@@ -246,28 +255,26 @@ def create_app(start_loop: bool = True, speak: bool = True) -> FastAPI:
         return {"ok": True}
 
     @app.post("/api/beds/{bed}/care")
-    async def care_note(bed: str, request: Request) -> dict:
-        body = await request.json()
-        return await asyncio.to_thread(ward().note_care, bed, body.get("actions") or [], body.get("verdict"))
+    def care_note(bed: str, body: CareNote) -> dict:
+        return ward().note_care(bed, body.actions or [], body.verdict)
 
     @app.post("/api/beds/{bed}/calibrate")
     def calibrate(bed: str) -> dict:
         return {"ok": ward().calibrate(bed)}
 
     @app.post("/api/beds/{bed}/scale")
-    async def set_scale(bed: str, request: Request) -> dict:
-        body = await request.json()
-        ok = ward().set_scale(bed, str(body.get("scale", "")).lower())
-        if not ok:
+    def set_scale(bed: str, body: ScaleChoice) -> dict:
+        if not ward().set_scale(bed, body.scale.strip().lower()):
             raise HTTPException(400, "unknown bed or scale (painad, flacc, cpot)")
         return {"ok": True}
 
     @app.get("/api/events")
-    def events(bed: str | None = None, since: float = 0, limit: int = 300) -> dict:
+    def events(bed: str | None = None, since: float = 0, limit: int = Query(300, ge=1, le=5000)) -> dict:
+        ward()  # 503 while starting
         return {"events": S.store.events(bed, since, limit)}
 
     @app.post("/api/summary")
-    async def summary(hours: float = 12) -> dict:
+    async def summary(hours: float = Query(12, gt=0, le=168)) -> dict:
         return await asyncio.to_thread(ward().shift_summary, hours)
 
     @app.get("/api/evidence/{name}")
@@ -282,7 +289,10 @@ def create_app(start_loop: bool = True, speak: bool = True) -> FastAPI:
     @app.post("/api/pulse")
     async def pulse(request: Request) -> dict:
         """Pi agent posts pulse numbers + live waveform twice per second; the reply is the bed status for OLED/buzzer."""
-        body = await request.json()
+        try:
+            body = await request.json()
+        except ValueError:
+            body = None
         if not isinstance(body, dict):
             raise HTTPException(400, "expected a JSON object")
         bed = str(body.get("bed") or settings.live_bed)[:8]
@@ -329,6 +339,8 @@ def create_app(start_loop: bool = True, speak: bool = True) -> FastAPI:
 
         @app.get("/{path:path}", include_in_schema=False)
         def spa(path: str):
+            if path.startswith(("api/", "webhooks/")):  # a mistyped address must not look like it worked
+                raise HTTPException(404, "not found")
             # resolve first, then require the file to be INSIDE web/dist (blocks ../ traversal to .env etc.)
             f = (WEB_DIST / path).resolve()
             if path and f.is_file() and f.is_relative_to(dist_root):

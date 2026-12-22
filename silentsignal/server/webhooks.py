@@ -37,7 +37,9 @@ def make_router(get_ward) -> APIRouter:
         _check(x_silentsignal_token)
         try:
             body = await request.json()
-        except Exception:
+        except ValueError:
+            body = {}
+        if not isinstance(body, dict):
             body = {}
         bed = str(body.get("bed") or settings.live_bed).strip()
         bed = bed.zfill(2) if bed.isdigit() else bed
@@ -81,7 +83,12 @@ def make_router(get_ward) -> APIRouter:
     @r.post("/webhooks/telegram")
     async def telegram(request: Request, x_telegram_bot_api_secret_token: str | None = Header(default=None)):
         _check(x_telegram_bot_api_secret_token)
-        upd = await request.json()
+        try:
+            upd = await request.json()
+        except ValueError:
+            upd = None
+        if not isinstance(upd, dict):
+            raise HTTPException(400, "expected a JSON object")
         cq = upd.get("callback_query") or {}
         data = str(cq.get("data", ""))
         chat = str(((cq.get("message") or {}).get("chat") or {}).get("id", ""))

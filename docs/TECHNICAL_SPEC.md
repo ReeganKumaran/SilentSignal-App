@@ -63,6 +63,7 @@ Stack: Python 3.11 (uv venv), FastAPI/uvicorn, SQLite, MediaPipe Tasks 1.4.0.
 Auto-estimated **PAINAD**, **FLACC**, **CPOT** (`fusion/scales.py`), each item with a plain-language reason.
 - Items a camera cannot judge (e.g. CPOT muscle tension) are "not assessed".
 - Bands: PAINAD/FLACC 1-3 mild, 4-6 moderate, 7-10 severe; CPOT > 2 pain likely.
+- With no usable signals the total is empty and the band is "not assessed", never 0 "no pain signs".
 - Scales never trigger alerts. Per bed via `BED_SCALE_<id>` or `POST /api/beds/{bed}/scale`.
 
 ## 7. Care notes and feedback loop
@@ -83,10 +84,11 @@ Auto-estimated **PAINAD**, **FLACC**, **CPOT** (`fusion/scales.py`), each item w
 - `MOCK_APIS=1` logs instead of calling external services.
 
 ## 10. API (main routes)
-- WebSocket hub: `hello` (includes 5-min history), live bed updates.
+- WebSocket hub: `hello` (includes 5-min history), live bed updates. A page that stops receiving for 2 s is dropped, so it cannot hold up the others; pages reconnect after 6 s without a reading.
 - `POST /api/beds/{bed}/ack` (optional `actions`, `verdict`)
 - `POST /api/beds/{bed}/care`
 - `POST /api/beds/{bed}/scale`
+- `POST /api/summary?hours=12` (up to 168) and `GET /api/events?limit=300` (up to 5000)
 - `GET /api/evidence/{name}`
 - `/webhooks/*` for phone/Telegram acknowledgement
 

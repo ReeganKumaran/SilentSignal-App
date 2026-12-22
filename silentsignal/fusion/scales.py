@@ -7,7 +7,8 @@
   muscle tension, vocalisation (non-intubated version).
 
 Each item is 0..2. Items the system cannot observe are None ("not assessed") and are left out
-of the total, so a score is always "x out of what could be assessed". This is shown to nurses
+of the total, so a score is always "x out of what could be assessed". When nothing can be observed
+the total is None and the band "not assessed", never 0 "no pain signs". This is shown to nurses
 and explained; it does NOT trigger alerts (the fusion score does). Auto-estimated, for nurse
 confirmation, not clinically validated.
 """
@@ -159,16 +160,22 @@ def assess(scale: str, result: dict, state: str, ack_t: float | None) -> dict:
         items.append(_item("Vocalisation", *_vocal(acts, frame, dur.get("sound", 0),
                            ("normal tone or no sound", "sighing, moaning", "crying out, sobbing"))))
 
-    if scale in ("painad", "flacc"):
+    observed = any(i["score"] is not None for i in items)
+    if scale in ("painad", "flacc") and not observed:
+        items.append(_item("Consolability", None, "no signals to judge it by"))
+    elif scale in ("painad", "flacc"):
         others = sum(i["score"] or 0 for i in items)
         items.append(_item("Consolability", *_consolability(state, result.get("score", 0.0),
                                                             result.get("threshold", 0.45), ack_t, t, others)))
 
     scored = [i for i in items if i["score"] is not None]
-    total = sum(i["score"] for i in scored)
+    total = sum(i["score"] for i in scored) if observed else None
     out = {"scale": scale, "name": TITLE[scale], "total": total, "max": FULL_MAX[scale],
            "max_assessed": 2 * len(scored), "assessed": len(scored), "of": len(items),
-           "band": _band(scale, total), "items": items}
+           "band": _band(scale, total) if observed else "not assessed", "items": items}
+    if not observed:
+        out["text"] = f"{TITLE[scale]} not assessed (no signals)"
+        return out
     out["text"] = (f"{TITLE[scale]} {total}/{FULL_MAX[scale]} ({out['band']}, auto"
                    + (f", {len(items) - len(scored)} item(s) not assessed" if len(scored) < len(items) else "")
                    + ")")

@@ -8,6 +8,7 @@ from __future__ import annotations
 import collections
 import logging
 import os
+import sqlite3
 import threading
 import time
 from pathlib import Path
@@ -29,6 +30,7 @@ from silentsignal.sim.ward import simulated_beds
 from silentsignal.storage.db import Store
 
 log = logging.getLogger(__name__)
+CLEANUP_EVERY_S = 3600
 
 SIM_SCALES = {"01": "painad", "02": "flacc", "03": "cpot", "05": "painad", "06": "flacc"}
 
@@ -77,6 +79,7 @@ class Bed:
         self.scale = default_scale(bed_id, simulated and not live)
         self.source_tag = "sim" if simulated else "live"   # care notes / settings never mix demo and live
         self.alert_event_id: int | None = None
+        self.care_rows: list[dict] = []  # last care notes read from the database
         self.phone_log: set[tuple[str, str, str]] = set()  # (incident, person, status) already on the timeline
         self.alarm: dict | None = None  # central station alarm: {"since": t, "why": ...} while it sounds
         self.result: dict | None = None
@@ -97,6 +100,7 @@ class Ward:
         self.live_id = settings.live_bed
         self.live_source = None
         self.started_t = time.time()
+        self._cleaned_t = 0.0
         # last 5 min of the live bed's score, so a freshly opened dashboard shows the chart at once
         self.history: collections.deque[dict] = collections.deque(maxlen=330)
         # live bed's per-second signal levels, for the evidence replay clip
@@ -144,9 +148,7 @@ class Ward:
         for bid, src in simulated_beds(self.live_id).items():
             self.beds[bid] = Bed(bid, src, BedEngine(bid, model=model, baseline=sim_bl), simulated=True, live=False)
         self.beds = dict(sorted(self.beds.items()))
-        from silentsignal.alerts import evidence
-
-        evidence.cleanup()  # evidence clips are kept 24 h
+        self._clean_evidence()
         for b in self.beds.values():  # sensitivity learned from earlier false-alarm feedback
             b.engine.threshold_offset = self.store.threshold_offset(b.id, b.source_tag)
 
@@ -154,9 +156,51 @@ class Ward:
         if self.live_source is not None:
             self.live_source.stop()
 
+    def _clean_evidence(self) -> None:
+        """Evidence clips are kept 24 h, also on a server that runs for days without a new alert."""
+        now = time.time()
+        if now - self._cleaned_t < CLEANUP_EVERY_S:
+            return
+        self._cleaned_t = now
+        from silentsignal.alerts import evidence
+
+        try:
+            evidence.cleanup()
+        except OSError as e:
+            log.warning("could not delete old evidence clips: %s", e)
+
+    # ---------- storage ----------
+    # Alerting comes first: a full disk or a locked database file may cost a record, never an alert.
+    def _save_event(self, ev: dict) -> int:
+        try:
+            return self.store.add_event(ev)
+        except sqlite3.Error as e:
+            log.error("event %s for bed %s was not saved: %s", ev.get("type"), ev.get("bed"), e)
+            return -1
+
+    def _save_frame(self, result: dict) -> None:
+        try:
+            self.store.add_frame(result)
+        except sqlite3.Error as e:
+            log.error("frame for bed %s was not saved: %s", result["bed"], e)
+
+    def _save_baseline(self, bed: Bed, t: float) -> None:
+        try:
+            self.store.save_baseline(bed.id, t, bed.engine.baseline.to_json(), source=bed.source_tag)
+        except sqlite3.Error as e:
+            log.error("baseline for bed %s is in use but was not saved: %s", bed.id, e)
+
+    def _care_rows(self, bed: Bed) -> list[dict]:
+        try:
+            bed.care_rows = self.store.care_rows(bed.id, bed.source_tag)
+        except sqlite3.Error as e:
+            log.error("care notes for bed %s could not be read, using the last ones: %s", bed.id, e)
+        return bed.care_rows
+
     # ---------- per-second tick ----------
     def tick(self, t: float | None = None) -> dict:
         t = t or time.time()
+        self._clean_evidence()
         for bed in self.beds.values():
             with bed.lock:
                 frame = bed.source.frame(t)
@@ -170,8 +214,7 @@ class Ward:
                 bed.result = result
                 cal = bed.engine.pop_calibration_result()
                 if cal and cal["ok"]:
-                    self.store.save_baseline(bed.id, t, bed.engine.baseline.to_json(),
-                                             source="sim" if bed.simulated else "live")
+                    self._save_baseline(bed, t)
                     self._event({"bed": bed.id, "t": t, "type": "calibrated", "from": bed.sm.state,
                                  "to": bed.sm.state, "reasons": [], "frames": cal["frames"]})
                 elif cal:
@@ -182,7 +225,7 @@ class Ward:
                     self.signal_trace.append({"t": t, "score": result["score"], "threshold": result["threshold"],
                                               "activations": dict(result["activations"])})
                 if bed.live:
-                    self.store.add_frame(result)
+                    self._save_frame(result)
                 for ev in bed.sm.step(result):
                     self._event(ev, act=bed.live)
                 self._sim_nurse(bed, t)
@@ -208,13 +251,16 @@ class Ward:
         ev = {k: v for k, v in ev.items() if k != "frame"}
         bed = self.beds.get(ev["bed"])
         if bed and ev["type"] == "alert":
-            h = care.hint(care.stats(self.store.care_rows(bed.id, bed.source_tag)))
+            h = care.hint(care.stats(self._care_rows(bed)))
             if h:
                 ev["care_hint"] = h
         ev["simulated"] = self.beds[ev["bed"]].simulated if ev["bed"] in self.beds else False
-        ev["id"] = self.store.add_event(ev)
+        ev["id"] = self._save_event(ev)
         if bed:
-            self._care_bookkeeping(bed, ev)
+            try:
+                self._care_bookkeeping(bed, ev)
+            except sqlite3.Error as e:
+                log.error("care record for bed %s was not saved: %s", bed.id, e)
         self.broadcast({"type": "event", "event": ev})
         if act:
             self.dispatcher.handle(ev)
@@ -225,7 +271,7 @@ class Ward:
     def _care_bookkeeping(self, bed: Bed, ev: dict) -> None:
         typ = ev["type"]
         if typ == "alert":
-            bed.alert_event_id = ev["id"]
+            bed.alert_event_id = ev["id"] if ev["id"] > 0 else None  # not saved: there is nothing to add notes to
         elif typ == "acknowledged" and bed.alert_event_id is not None:
             self.store.open_care(bed.alert_event_id, bed.id, ev["t"], bed.source_tag)
         elif typ == "recovered" and bed.alert_event_id is not None:
@@ -236,7 +282,7 @@ class Ward:
 
     def _on_action(self, bed: str, action: dict) -> None:
         ev = {"bed": bed, "t": action.get("t", time.time()), "type": "action", "reasons": [], **action}
-        ev["id"] = self.store.add_event(ev)
+        ev["id"] = self._save_event(ev)
         self.broadcast({"type": "event", "event": ev})
 
     # ---------- commands ----------
@@ -307,7 +353,7 @@ class Ward:
 
     def care_view(self, bed_id: str) -> dict:
         b = self.beds[bed_id]
-        rows = self.store.care_rows(b.id, b.source_tag)
+        rows = self._care_rows(b)
         last = rows[-1] if rows else None
         return {"stats": care.stats(rows), "actions": care.ACTIONS,
                 "false_alarms": sum(1 for r in rows if r["verdict"] == "false_alarm"),

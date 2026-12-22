@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 
 from fastapi import WebSocket
 
 log = logging.getLogger(__name__)
+
+SEND_TIMEOUT_S = 2.0  # a page that takes longer than this to accept a message is dropped; it reconnects by itself
 
 
 class Hub:
@@ -16,6 +19,7 @@ class Hub:
         self.loop: asyncio.AbstractEventLoop | None = None
         self.queue: asyncio.Queue | None = None
         self._task: asyncio.Task | None = None
+        self._closing: set[asyncio.Task] = set()
         self._latest: dict[str, dict] = {}  # newest message per key, for streams where old ones are worthless
 
     def bind(self, loop: asyncio.AbstractEventLoop) -> None:
@@ -67,14 +71,24 @@ class Hub:
             if not self.clients:
                 continue
             data = json.dumps(msg, default=str)
-            dead = []
-            for ws in list(self.clients):
-                try:
-                    await ws.send_text(data)
-                except Exception:
-                    dead.append(ws)
-            for ws in dead:
-                self.clients.discard(ws)
+            await asyncio.gather(*(self._send(ws, data) for ws in list(self.clients)))
+
+    async def _send(self, ws: WebSocket, data: str) -> None:
+        """A phone that left the Wi-Fi keeps its connection open but reads nothing. Without a time limit, waiting
+        for it would hold back the alerts of every other phone and dashboard."""
+        try:
+            await asyncio.wait_for(ws.send_text(data), SEND_TIMEOUT_S)
+        except Exception as e:
+            self.clients.discard(ws)
+            log.info("dropped a page that stopped receiving (%s)", type(e).__name__)
+            task = asyncio.create_task(self._close(ws))
+            self._closing.add(task)
+            task.add_done_callback(self._closing.discard)
+
+    @staticmethod
+    async def _close(ws: WebSocket) -> None:
+        with contextlib.suppress(Exception):  # it is gone already in most cases
+            await asyncio.wait_for(ws.close(code=1013), SEND_TIMEOUT_S)
 
     async def stop(self) -> None:
         if self._task:
